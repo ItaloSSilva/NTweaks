@@ -1,0 +1,15 @@
+# NTweaks — .gitignore
+Backups/
+*.reg
+*.lnk
+*.log
+*.tmp
+.env
+.env.*
+NTweaks_SmokeTest.exe
+NTweaks_audit.exe
+*.user
+*.suo
+.vs/
+bin/
+obj/
