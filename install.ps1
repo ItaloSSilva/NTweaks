@@ -1,74 +1,119 @@
 [CmdletBinding()]
 param(
-    [string]$SourceDir = ""
+    [string]$SourceDir = "",
+    [string]$RepoZipUrl = "https://github.com/ItaloSSilva/NTweaks/archive/refs/heads/main.zip",
+    [switch]$NoLaunch
 )
 
 $ErrorActionPreference = "Stop"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-if ([string]::IsNullOrWhiteSpace($SourceDir)) {
-    if ($PSScriptRoot) {
-        $SourceDir = $PSScriptRoot
-    } else {
-        $SourceDir = (Get-Location).Path
+$tempRoot = $null
+
+try {
+    if ([string]::IsNullOrWhiteSpace($SourceDir) -and $PSScriptRoot) {
+        if (Test-Path (Join-Path $PSScriptRoot "NTweaks.exe")) {
+            $SourceDir = $PSScriptRoot
+        }
+    }
+
+    # Remote / iex mode (estilo Chris Titus: irm ... | iex)
+    if ([string]::IsNullOrWhiteSpace($SourceDir) -or -not (Test-Path (Join-Path $SourceDir "NTweaks.exe"))) {
+        Write-Host ""
+        Write-Host "  === NTweaks :: Instalacao Automatica ===" -ForegroundColor Cyan
+        Write-Host "  [1/3] Baixando codigo-fonte do GitHub..." -ForegroundColor Gray
+
+        $tempRoot = Join-Path $env:TEMP ("NTweaks_iex_" + [Guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
+        $zipPath = Join-Path $tempRoot "repo.zip"
+
+        Invoke-WebRequest -Uri $RepoZipUrl -OutFile $zipPath -UseBasicParsing
+        Expand-Archive -Path $zipPath -DestinationPath $tempRoot -Force
+
+        $extractedDir = Get-ChildItem -Path $tempRoot -Directory | Select-Object -First 1
+        if (-not $extractedDir) {
+            throw "Falha ao extrair o repositorio do GitHub."
+        }
+
+        $buildScript = Join-Path $extractedDir.FullName "build.ps1"
+        if (-not (Test-Path $buildScript)) {
+            throw "build.ps1 nao encontrado no repositorio."
+        }
+
+        Write-Host "  [2/3] Compilando NTweaks.exe nativamente (.NET Framework 4.x)..." -ForegroundColor Gray
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $buildScript
+        if ($LASTEXITCODE -ne 0) {
+            throw "Falha na compilacao (exit $LASTEXITCODE)."
+        }
+
+        $SourceDir = $extractedDir.FullName
+    }
+
+    $srcExe = Join-Path $SourceDir "NTweaks.exe"
+    $srcIco = Join-Path $SourceDir "NTweaks.ico"
+
+    if (-not (Test-Path $srcExe)) {
+        throw "NTweaks.exe nao encontrado em: $SourceDir"
+    }
+    if (-not (Test-Path $srcIco)) {
+        throw "NTweaks.ico nao encontrado em: $SourceDir"
+    }
+
+    Write-Host "  [3/3] Instalando em %LOCALAPPDATA%\NTweaks e criando atalhos..." -ForegroundColor Gray
+
+    $installDir = Join-Path $env:LOCALAPPDATA "NTweaks"
+    if (-not (Test-Path $installDir)) {
+        New-Item -ItemType Directory -Path $installDir -Force | Out-Null
+    }
+
+    # Stop any running NTweaks.exe from the target directory before overwriting
+    Get-Process -Name "NTweaks" -ErrorAction SilentlyContinue | ForEach-Object {
+        try {
+            if ($_.Path -and ($_.Path -ieq (Join-Path $installDir "NTweaks.exe"))) {
+                Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+            }
+        } catch { }
+    }
+    Start-Sleep -Milliseconds 300
+
+    $dstExe = Join-Path $installDir "NTweaks.exe"
+    $dstIco = Join-Path $installDir "NTweaks.ico"
+
+    Copy-Item -Path $srcExe -Destination $dstExe -Force
+    Copy-Item -Path $srcIco -Destination $dstIco -Force
+
+    # Create Desktop and Start Menu shortcuts via WScript.Shell
+    $wsh = New-Object -ComObject WScript.Shell
+
+    $desktopDir = [Environment]::GetFolderPath("Desktop")
+    $startMenuDir = Join-Path ([Environment]::GetFolderPath("Programs")) "NTweaks"
+    if (-not (Test-Path $startMenuDir)) {
+        New-Item -ItemType Directory -Path $startMenuDir -Force | Out-Null
+    }
+
+    $shortcutTargets = @(
+        (Join-Path $desktopDir "NTweaks.lnk"),
+        (Join-Path $startMenuDir "NTweaks.lnk")
+    )
+
+    foreach ($lnkPath in $shortcutTargets) {
+        $sc = $wsh.CreateShortcut($lnkPath)
+        $sc.TargetPath = $dstExe
+        $sc.WorkingDirectory = $installDir
+        $sc.IconLocation = "$dstIco,0"
+        $sc.Description = "NTweaks - Windows Performance & Hardware Utility"
+        $sc.Save()
+    }
+
+    Write-Host "  [OK] NTweaks instalado em: $installDir" -ForegroundColor Green
+    Write-Host "  [OK] Atalhos criados na Area de Trabalho e Menu Iniciar." -ForegroundColor Green
+
+    if (-not $NoLaunch) {
+        Start-Process -FilePath $dstExe -WorkingDirectory $installDir
     }
 }
-
-$srcExe = Join-Path $SourceDir "NTweaks.exe"
-$srcIco = Join-Path $SourceDir "NTweaks.ico"
-
-if (-not (Test-Path $srcExe)) {
-    Write-Error "NTweaks.exe not found in: $SourceDir"
-    exit 1
+finally {
+    if ($tempRoot -and (Test-Path $tempRoot)) {
+        Remove-Item -Path $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
-if (-not (Test-Path $srcIco)) {
-    Write-Error "NTweaks.ico not found in: $SourceDir"
-    exit 1
-}
-
-$installDir = Join-Path $env:LOCALAPPDATA "NTweaks"
-if (-not (Test-Path $installDir)) {
-    New-Item -ItemType Directory -Path $installDir -Force | Out-Null
-}
-
-# Stop any running NTweaks.exe from the target directory before overwriting
-Get-Process -Name "NTweaks" -ErrorAction SilentlyContinue | ForEach-Object {
-    try {
-        if ($_.Path -and ($_.Path -ieq (Join-Path $installDir "NTweaks.exe"))) {
-            Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
-        }
-    } catch { }
-}
-Start-Sleep -Milliseconds 300
-
-$dstExe = Join-Path $installDir "NTweaks.exe"
-$dstIco = Join-Path $installDir "NTweaks.ico"
-
-Copy-Item -Path $srcExe -Destination $dstExe -Force
-Copy-Item -Path $srcIco -Destination $dstIco -Force
-
-# Create Desktop and Start Menu shortcuts via WScript.Shell
-$wsh = New-Object -ComObject WScript.Shell
-
-$desktopDir = [Environment]::GetFolderPath("Desktop")
-$startMenuDir = Join-Path ([Environment]::GetFolderPath("Programs")) "NTweaks"
-if (-not (Test-Path $startMenuDir)) {
-    New-Item -ItemType Directory -Path $startMenuDir -Force | Out-Null
-}
-
-$shortcutTargets = @(
-    (Join-Path $desktopDir "NTweaks.lnk"),
-    (Join-Path $startMenuDir "NTweaks.lnk")
-)
-
-foreach ($lnkPath in $shortcutTargets) {
-    $sc = $wsh.CreateShortcut($lnkPath)
-    $sc.TargetPath = $dstExe
-    $sc.WorkingDirectory = $installDir
-    $sc.IconLocation = "$dstIco,0"
-    $sc.Description = "NTweaks - Windows Performance & Hardware Utility"
-    $sc.Save()
-}
-
-Write-Host "[install.ps1] Installed NTweaks to: $installDir"
-Write-Host "[install.ps1] Shortcuts created on Desktop and Start Menu."
-exit 0
