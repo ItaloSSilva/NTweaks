@@ -2,7 +2,7 @@
 
 Utilitário nativo Windows (WPF / .NET Framework 4.x, C# 5, zero dependências externas) para detecção de hardware em tempo real (prioridade GPU dedicada vs. integrada), tweaks reversíveis (PC, Notebook, Windows 10/11 e Resfriamento), atualização autônoma de drivers, auditoria ao vivo e animações 120 FPS.
 
-## Instalação Rápida em 1 Linha (estilo Chris Titus)
+## Instalação Rápida em 1 Linha 
 
 ### PowerShell
 ```powershell
