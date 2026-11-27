@@ -82,6 +82,12 @@ try {
     Copy-Item -Path $srcExe -Destination $dstExe -Force
     Copy-Item -Path $srcIco -Destination $dstIco -Force
 
+    # Cache-busted icon copy for Windows Explorer shortcuts (prevents stale IconCache)
+    $icoHash = (Get-FileHash -Path $dstIco -Algorithm SHA256).Hash.Substring(0, 8).ToLowerInvariant()
+    $shortcutIco = Join-Path $installDir ("NTweaks_" + $icoHash + ".ico")
+    Get-ChildItem -Path $installDir -Filter "NTweaks_*.ico" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ine $shortcutIco } | Remove-Item -Force -ErrorAction SilentlyContinue
+    Copy-Item -Path $dstIco -Destination $shortcutIco -Force
+
     # Create Desktop and Start Menu shortcuts via WScript.Shell
     $wsh = New-Object -ComObject WScript.Shell
 
@@ -97,13 +103,21 @@ try {
     )
 
     foreach ($lnkPath in $shortcutTargets) {
+        if (Test-Path $lnkPath) { Remove-Item -Path $lnkPath -Force -ErrorAction SilentlyContinue }
         $sc = $wsh.CreateShortcut($lnkPath)
         $sc.TargetPath = $dstExe
         $sc.WorkingDirectory = $installDir
-        $sc.IconLocation = "$dstIco,0"
+        $sc.IconLocation = "$shortcutIco,0"
         $sc.Description = "NTweaks - Windows Performance & Hardware Utility"
         $sc.Save()
     }
+
+    # Notify Windows Shell to refresh Desktop / Start Menu icons immediately
+    try {
+        Add-Type -Namespace Win32Shell -Name NativeMethods -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int wEventId, int uFlags, System.IntPtr dwItem1, System.IntPtr dwItem2);' -ErrorAction SilentlyContinue
+        [Win32Shell.NativeMethods]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero)
+    } catch { }
+    try { Start-Process -FilePath "ie4uinit.exe" -ArgumentList "-show" -WindowStyle Hidden -ErrorAction SilentlyContinue } catch { }
 
     Write-Host "  [OK] NTweaks instalado em: $installDir" -ForegroundColor Green
     Write-Host "  [OK] Atalhos criados na Area de Trabalho e Menu Iniciar." -ForegroundColor Green
