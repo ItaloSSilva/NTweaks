@@ -181,6 +181,7 @@ namespace LunarHubApp
                 FontSize = 11,
                 FontFamily = FontMono,
                 Foreground = BrTextSecondary(),
+                TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 6)
             };
             wearSp.Children.Add(txtSmartWearLabel);
@@ -261,6 +262,7 @@ namespace LunarHubApp
                 FontSize = 10.8,
                 FontFamily = FontMono,
                 Foreground = BrTextSecondary(),
+                TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 6)
             };
             tempBarSp.Children.Add(txtSmartTempSub);
@@ -442,13 +444,13 @@ namespace LunarHubApp
         private Grid CreateSmartAttributeGrid()
         {
             Grid g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(86) }); // Status
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(52) }); // ID Hex
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(114) }); // Status + ?
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) }); // ID Hex
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Atributo
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) }); // Atual
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) }); // Pior
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(68) }); // Limiar
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(175) }); // Valor Bruto
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(58) }); // Atual
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(58) }); // Pior
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62) }); // Limiar
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) }); // Valor Bruto
             return g;
         }
 
@@ -795,10 +797,10 @@ namespace LunarHubApp
 
                 Grid rg = CreateSmartAttributeGrid();
 
-                // Col 0: Status dot + text
-                SolidColorBrush stCol = BrOptimal();
-                if (string.Equals(rowAttr.Status, "Alerta", StringComparison.OrdinalIgnoreCase)) stCol = BrWarning();
-                else if (string.Equals(rowAttr.Status, "Crítico", StringComparison.OrdinalIgnoreCase)) stCol = BrCritical();
+                // Col 0: Status dot + text + "?" explanation popup on alerts
+                bool isAlert = string.Equals(rowAttr.Status, "Alerta", StringComparison.OrdinalIgnoreCase);
+                bool isCrit = string.Equals(rowAttr.Status, "Crítico", StringComparison.OrdinalIgnoreCase);
+                SolidColorBrush stCol = isCrit ? BrCritical() : (isAlert ? BrWarning() : BrOptimal());
 
                 StackPanel stCell = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
                 stCell.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = stCol, Margin = new Thickness(0, 0, 6, 0) });
@@ -808,8 +810,13 @@ namespace LunarHubApp
                     FontSize = 11,
                     FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = stCol
+                    Foreground = stCol,
+                    VerticalAlignment = VerticalAlignment.Center
                 });
+                if (isAlert || isCrit)
+                {
+                    stCell.Children.Add(CreateSmartAlertHelpButton(rowAttr, stCol));
+                }
                 Grid.SetColumn(stCell, 0);
                 rg.Children.Add(stCell);
 
@@ -868,6 +875,184 @@ namespace LunarHubApp
             };
             Grid.SetColumn(tb, col);
             g.Children.Add(tb);
+        }
+
+        private UIElement CreateSmartAlertHelpButton(SmartAttributeRow attr, SolidColorBrush accentBrush)
+        {
+            string whatIs;
+            string canFix;
+            GetSmartAlertExplanation(attr, out whatIs, out canFix);
+
+            Border helpBtn = new Border
+            {
+                Width = 17,
+                Height = 17,
+                CornerRadius = new CornerRadius(8.5),
+                Background = BrSurfacePanel(),
+                BorderBrush = accentBrush,
+                BorderThickness = new Thickness(1),
+                Margin = new Thickness(6, 0, 0, 0),
+                Cursor = Cursors.Hand,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = "Clique para ver o que é e se dá para resolver"
+            };
+            helpBtn.Child = new TextBlock
+            {
+                Text = "?",
+                FontSize = 10.5,
+                FontFamily = FontMono,
+                FontWeight = FontWeights.Bold,
+                Foreground = accentBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            System.Windows.Controls.Primitives.Popup pop = new System.Windows.Controls.Primitives.Popup
+            {
+                PlacementTarget = helpBtn,
+                Placement = System.Windows.Controls.Primitives.PlacementMode.Right,
+                HorizontalOffset = 8,
+                VerticalOffset = -12,
+                StaysOpen = false,
+                AllowsTransparency = true
+            };
+
+            Border popCard = new Border
+            {
+                Width = 310,
+                CornerRadius = new CornerRadius(12),
+                Background = FreezeBrush(245, 18, 18, 22),
+                BorderBrush = accentBrush,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(14, 12, 14, 12)
+            };
+            popCard.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, BlurRadius = 20, ShadowDepth = 4, Opacity = 0.85 };
+
+            StackPanel popSp = new StackPanel();
+            popSp.Children.Add(new TextBlock
+            {
+                Text = string.Format("{0} · {1}", attr.IdHex, attr.Name),
+                FontSize = 11.5,
+                FontFamily = FontMono,
+                FontWeight = FontWeights.Bold,
+                Foreground = accentBrush,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 6)
+            });
+
+            popSp.Children.Add(new TextBlock
+            {
+                Text = "O QUE É:",
+                FontSize = 9.5,
+                FontFamily = FontMono,
+                FontWeight = FontWeights.Bold,
+                Foreground = BrTextFaint()
+            });
+            popSp.Children.Add(new TextBlock
+            {
+                Text = whatIs,
+                FontSize = 11.5,
+                Foreground = BrTextPrimary(),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 2, 0, 8)
+            });
+
+            popSp.Children.Add(new TextBlock
+            {
+                Text = "DÁ PARA RESOLVER?",
+                FontSize = 9.5,
+                FontFamily = FontMono,
+                FontWeight = FontWeights.Bold,
+                Foreground = BrTextFaint()
+            });
+            popSp.Children.Add(new TextBlock
+            {
+                Text = canFix,
+                FontSize = 11.5,
+                Foreground = BrTextSecondary(),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 2, 0, 0)
+            });
+
+            popCard.Child = popSp;
+            pop.Child = popCard;
+
+            helpBtn.MouseLeftButtonUp += (s, e) =>
+            {
+                pop.IsOpen = !pop.IsOpen;
+                e.Handled = true;
+            };
+            helpBtn.MouseEnter += (s, e) => { helpBtn.Background = BrNavActiveBg(); };
+            helpBtn.MouseLeave += (s, e) => { helpBtn.Background = BrSurfacePanel(); };
+
+            return helpBtn;
+        }
+
+        private static void GetSmartAlertExplanation(SmartAttributeRow attr, out string whatIs, out string canFix)
+        {
+            string id = (attr.IdHex ?? "").ToUpperInvariant();
+            string name = (attr.Name ?? "").ToUpperInvariant();
+
+            if (id == "05" && !name.Contains("PORCENTAGEM"))
+            {
+                whatIs = "Setores defeituosos no disco que o controlador moveu para uma área reserva (bad blocks realocados).";
+                canFix = "Não tem reparo físico (desgaste permanente). Se o número estiver baixo e parado, apenas monitore; se continuar subindo, faça backup e troque o disco.";
+            }
+            else if (id == "C5")
+            {
+                whatIs = "Setores instáveis aguardando nova leitura/gravação para decidir se serão recuperados ou isolados.";
+                canFix = "Parcialmente: rodar 'chkdsk /r' ou uma formatação completa pode zerar falsos pendentes, mas se voltar a aparecer é sinal de falha física — faça backup.";
+            }
+            else if (id == "C6")
+            {
+                whatIs = "Setores que não puderam ser lidos nem corrigidos durante testes internos do disco.";
+                canFix = "Não tem reparo definitivo. É um alerta sério de desgaste mecânico/superfície: salve seus arquivos importantes imediatamente.";
+            }
+            else if (id == "C7")
+            {
+                whatIs = "Erros de comunicação de dados entre a placa-mãe e o disco (geralmente cabo SATA frouxo ou oxidado).";
+                canFix = "Sim! Troque o cabo SATA ou teste outra porta da placa-mãe. O contador histórico não zera, mas o erro para de crescer.";
+            }
+            else if (id == "BB" || id == "0F")
+            {
+                whatIs = "Erros de integridade/mídia que o corretor interno (ECC) do disco não conseguiu recuperar.";
+                canFix = "Não tem reparo por software. Indica degradação das células ou superfície: faça backup preventivo.";
+            }
+            else if (id == "BC")
+            {
+                whatIs = "Operações abortadas porque o disco demorou demais para responder ao sistema.";
+                canFix = "Geralmente sim: verifique o cabo de energia da fonte, o cabo SATA e atualize o driver do chipset/armazenamento.";
+            }
+            else if (id == "C2" || id == "BE" || (id == "02" && name.Contains("TEMPERATURA")))
+            {
+                whatIs = "A temperatura operacional do disco ultrapassou a faixa ideal recomendada.";
+                canFix = "Sim! Melhore a ventilação do gabinete, limpe a poeira ou instale um dissipador M.2 (para NVMe) para manter abaixo de 55 °C.";
+            }
+            else if (id == "E7" || id == "E9" || (id == "05" && name.Contains("PORCENTAGEM")) || id == "03")
+            {
+                whatIs = "Indica o nível de desgaste natural das células NAND do SSD ou baixa reserva de blocos extras.";
+                canFix = "Não tem como reverter o desgaste físico. Evite encher o SSD acima de 85%, mantenha o TRIM ativo e planeje backup/troca quando passar de 80% de uso.";
+            }
+            else if (id == "0E" || id == "AE")
+            {
+                whatIs = "Contagem de quedas de energia ou desligamentos forçados sem encerrar o Windows corretamente.";
+                canFix = "Sim! Evite desligar o PC direto no botão/tomada e use um filtro de linha ou nobreak para prevenir corrupção de dados.";
+            }
+            else if (id == "01" && name.Contains("CRÍTICO"))
+            {
+                whatIs = "O próprio controlador NVMe disparou uma bandeira de aviso crítico (reserva baixa, superaquecimento ou modo somente leitura).";
+                canFix = "Verifique a temperatura primeiro; se estiver normal, faça backup imediato pois o SSD pode entrar em modo somente leitura.";
+            }
+            else if (id == "10")
+            {
+                whatIs = "O controlador NVMe registrou eventos no log interno de erros de comando ou mídia.";
+                canFix = "Se o número não estiver aumentando e Erros de Mídia (0F) for 0, pode ser algo pontual de driver/Windows. Atualize o driver NVMe/BIOS e acompanhe.";
+            }
+            else
+            {
+                whatIs = "Este atributo S.M.A.R.T. saiu da faixa ideal definida pelo fabricante do disco.";
+                canFix = "Verifique cabos, temperatura e faça backup preventivo dos dados importantes. Se o valor bruto continuar subindo, considere substituir a unidade.";
+            }
         }
     }
 }

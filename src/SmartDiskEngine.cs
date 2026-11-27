@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Management;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
 using System.Text;
 
 namespace LunarHubApp
@@ -203,6 +205,15 @@ namespace LunarHubApp
                             {
                                 ParseSmartAttributes(wmiRaw.VendorData, wmiRaw.VendorThresholds, info);
                             }
+                        }
+
+                        // Native Win32 NVMe SMART / Health Log Page 0x02 (CrystalDiskInfo method for NVMe SSDs)
+                        if (!info.HasRawSmart && info.Index >= 0 &&
+                            (string.Equals(info.InterfaceType, "NVMe", StringComparison.OrdinalIgnoreCase) ||
+                             ContainsIgnoreCase(info.MediaType, "NVMe") ||
+                             ContainsIgnoreCase(info.Model, "NVMe")))
+                        {
+                            TryReadNvmeSmartHealthLog(info.Index, info);
                         }
 
                         if (!info.HasRawSmart && hasReliability && info.Attributes.Count > 0)
@@ -801,9 +812,231 @@ namespace LunarHubApp
             {
                 if (hadAccessOrCounterIssue || info.TemperatureC < 0)
                 {
-                    info.Note = "Execute como Administrador para leitura completa dos sensores S.M.A.R.T. (temperatura, horas e desgaste).";
+                    if (IsRunningAsAdministrator())
+                    {
+                        info.Note = "O controlador/driver deste disco não expôs os sensores S.M.A.R.T. brutos (modo Administrador ativo).";
+                    }
+                    else
+                    {
+                        info.Note = "Execute como Administrador para leitura completa dos sensores S.M.A.R.T. (temperatura, horas e desgaste).";
+                    }
                 }
             }
+        }
+
+        // ==========================================
+        // NATIVE WIN32 NVME SMART / HEALTH LOG (PAGE 0x02)
+        // ==========================================
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateFileW(
+            string lpFileName,
+            uint dwDesiredAccess,
+            uint dwShareMode,
+            IntPtr lpSecurityAttributes,
+            uint dwCreationDisposition,
+            uint dwFlagsAndAttributes,
+            IntPtr hTemplateFile);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool DeviceIoControl(
+            IntPtr hDevice,
+            uint dwIoControlCode,
+            byte[] lpInBuffer,
+            int nInBufferSize,
+            byte[] lpOutBuffer,
+            int nOutBufferSize,
+            out uint lpBytesReturned,
+            IntPtr lpOverlapped);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        private static bool IsRunningAsAdministrator()
+        {
+            try
+            {
+                using (WindowsIdentity id = WindowsIdentity.GetCurrent())
+                {
+                    WindowsPrincipal p = new WindowsPrincipal(id);
+                    return p.IsInRole(WindowsBuiltInRole.Administrator);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("IsRunningAsAdministrator: " + ex.Message);
+                return false;
+            }
+        }
+
+        private static bool TryReadNvmeSmartHealthLog(int diskIndex, SmartDiskInfo info)
+        {
+            const uint GENERIC_READ = 0x80000000u;
+            const uint GENERIC_WRITE = 0x40000000u;
+            const uint FILE_SHARE_READ = 0x00000001u;
+            const uint FILE_SHARE_WRITE = 0x00000002u;
+            const uint OPEN_EXISTING = 3u;
+            const uint IOCTL_STORAGE_QUERY_PROPERTY = 0x002D1400u;
+            IntPtr INVALID_HANDLE = new IntPtr(-1);
+
+            string path = @"\\.\PhysicalDrive" + diskIndex.ToString(CultureInfo.InvariantCulture);
+            IntPtr hDevice = INVALID_HANDLE;
+
+            try
+            {
+                uint[] accessModes = new uint[] { GENERIC_READ | GENERIC_WRITE, GENERIC_READ, 0u };
+                for (int a = 0; a < accessModes.Length; a++)
+                {
+                    hDevice = CreateFileW(path, accessModes[a], FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0u, IntPtr.Zero);
+                    if (hDevice != INVALID_HANDLE && hDevice != IntPtr.Zero) break;
+                }
+
+                if (hDevice == INVALID_HANDLE || hDevice == IntPtr.Zero)
+                {
+                    Debug.WriteLine("TryReadNvmeSmartHealthLog CreateFileW failed for " + path + " err=" + Marshal.GetLastWin32Error());
+                    return false;
+                }
+
+                // Try StorageAdapterProtocolSpecificProperty (49) then StorageDeviceProtocolSpecificProperty (50)
+                uint[] propIds = new uint[] { 49u, 50u };
+                uint[] subVals = new uint[] { 0u, 0xFFFFFFFFu };
+
+                foreach (uint propId in propIds)
+                {
+                    foreach (uint subVal in subVals)
+                    {
+                        // STORAGE_PROPERTY_QUERY (8 bytes) + STORAGE_PROTOCOL_SPECIFIC_DATA (40 bytes) + 512-byte NVMe Health Log
+                        byte[] buf = new byte[8 + 40 + 512];
+                        WriteUInt32LE(buf, 0, propId);     // PropertyId
+                        WriteUInt32LE(buf, 4, 0u);         // QueryType = PropertyStandardQuery
+                        WriteUInt32LE(buf, 8, 3u);         // ProtocolType = ProtocolTypeNvme (3)
+                        WriteUInt32LE(buf, 12, 2u);        // DataType = NVMeDataTypeLogPage (2)
+                        WriteUInt32LE(buf, 16, 2u);        // ProtocolDataRequestValue = NVME_LOG_PAGE_HEALTH_INFO (0x02)
+                        WriteUInt32LE(buf, 20, subVal);    // ProtocolDataRequestSubValue
+                        WriteUInt32LE(buf, 24, 40u);       // ProtocolDataOffset = sizeof(STORAGE_PROTOCOL_SPECIFIC_DATA)
+                        WriteUInt32LE(buf, 28, 512u);      // ProtocolDataLength = 512
+
+                        uint bytesReturned;
+                        if (DeviceIoControl(hDevice, IOCTL_STORAGE_QUERY_PROPERTY, buf, buf.Length, buf, buf.Length, out bytesReturned, IntPtr.Zero))
+                        {
+                            uint dataOffset = ReadUInt32LE(buf, 24);
+                            uint dataLen = ReadUInt32LE(buf, 28);
+                            int payloadStart = 8 + (int)dataOffset;
+                            if (dataLen >= 192 && payloadStart >= 48 && payloadStart + 192 <= buf.Length)
+                            {
+                                ParseNvmeHealthLogPayload(buf, payloadStart, info);
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("TryReadNvmeSmartHealthLog(" + diskIndex + "): " + ex.Message);
+            }
+            finally
+            {
+                if (hDevice != INVALID_HANDLE && hDevice != IntPtr.Zero)
+                {
+                    CloseHandle(hDevice);
+                }
+            }
+            return false;
+        }
+
+        private static void ParseNvmeHealthLogPayload(byte[] buf, int off, SmartDiskInfo info)
+        {
+            byte critWarn = buf[off + 0];
+            int tempK = buf[off + 1] | (buf[off + 2] << 8);
+            int tempC = (tempK > 200 && tempK < 450) ? (tempK - 273) : -1;
+            int availSpare = buf[off + 3];
+            int availSpareThresh = buf[off + 4];
+            int pctUsed = buf[off + 5];
+
+            long dataUnitsRead = ReadUInt64LE(buf, off + 32);
+            long dataUnitsWritten = ReadUInt64LE(buf, off + 48);
+            long hostReadCmds = ReadUInt64LE(buf, off + 64);
+            long hostWriteCmds = ReadUInt64LE(buf, off + 80);
+            long ctrlBusyMin = ReadUInt64LE(buf, off + 96);
+            long powerCycles = ReadUInt64LE(buf, off + 112);
+            long powerOnHours = ReadUInt64LE(buf, off + 128);
+            long unsafeShutdowns = ReadUInt64LE(buf, off + 144);
+            long mediaErrors = ReadUInt64LE(buf, off + 160);
+            long errLogEntries = ReadUInt64LE(buf, off + 176);
+
+            if (tempC >= 0) info.TemperatureC = tempC;
+            if (pctUsed >= 0 && pctUsed <= 255) info.WearPercent = Math.Min(100, pctUsed);
+            if (powerOnHours >= 0 && powerOnHours < int.MaxValue) info.PowerOnHours = (int)powerOnHours;
+            if (powerCycles >= 0 && powerCycles < int.MaxValue) info.PowerOnCount = (int)powerCycles;
+            if (mediaErrors >= 0)
+            {
+                info.ReadErrors = mediaErrors;
+                info.WriteErrors = 0;
+            }
+            if (critWarn != 0) info.PredictFailure = true;
+
+            info.HasRawSmart = true;
+            info.Attributes.Clear();
+
+            AddNvmeAttr(info, "01", "Aviso Crítico (Critical Warning)", critWarn == 0 ? 100 : 0, 0, critWarn, critWarn != 0 ? "Crítico" : "OK");
+            if (tempC >= 0)
+            {
+                string tSt = tempC >= 70 ? "Crítico" : (tempC >= 55 ? "Alerta" : "OK");
+                AddNvmeAttr(info, "02", "Temperatura Composta (°C)", tempC, 0, tempC, tSt);
+            }
+            string spSt = (availSpareThresh > 0 && availSpare <= availSpareThresh) ? "Crítico" : (availSpare < 20 ? "Alerta" : "OK");
+            AddNvmeAttr(info, "03", "Reserva Disponível (%)", availSpare, availSpareThresh, availSpare, spSt);
+            AddNvmeAttr(info, "04", "Limiar da Reserva (%)", availSpareThresh, 0, availSpareThresh, "OK");
+            string wearSt = pctUsed >= 90 ? "Crítico" : (pctUsed >= 75 ? "Alerta" : "OK");
+            AddNvmeAttr(info, "05", "Porcentagem Utilizada (Desgaste NAND)", Math.Max(0, 100 - pctUsed), 0, pctUsed, wearSt);
+
+            long readGB = (long)Math.Round(dataUnitsRead * 512000.0 / 1000000000.0);
+            long writeGB = (long)Math.Round(dataUnitsWritten * 512000.0 / 1000000000.0);
+            AddNvmeAttr(info, "06", "Total Lido pelo Host (GB)", 100, 0, readGB, "OK");
+            AddNvmeAttr(info, "07", "Total Gravado pelo Host (GB)", 100, 0, writeGB, "OK");
+            AddNvmeAttr(info, "08", "Comandos de Leitura", 100, 0, hostReadCmds, "OK");
+            AddNvmeAttr(info, "09", "Comandos de Escrita", 100, 0, hostWriteCmds, "OK");
+            AddNvmeAttr(info, "0A", "Tempo Ocupado do Controlador (min)", 100, 0, ctrlBusyMin, "OK");
+            AddNvmeAttr(info, "0C", "Ciclos de Energia (Ligações)", 100, 0, powerCycles, "OK");
+            AddNvmeAttr(info, "0D", "Horas Ligado (Power-On Hours)", 100, 0, powerOnHours, "OK");
+            AddNvmeAttr(info, "0E", "Desligamentos Inesperados", 100, 0, unsafeShutdowns, unsafeShutdowns > 50 ? "Alerta" : "OK");
+            AddNvmeAttr(info, "0F", "Erros de Mídia e Integridade", mediaErrors == 0 ? 100 : 0, 0, mediaErrors, mediaErrors > 0 ? "Crítico" : "OK");
+            AddNvmeAttr(info, "10", "Entradas no Log de Erros", 100, 0, errLogEntries, errLogEntries > 0 ? "Alerta" : "OK");
+        }
+
+        private static void AddNvmeAttr(SmartDiskInfo info, string idHex, string name, int current, int threshold, long raw, string status)
+        {
+            SmartAttributeRow row = new SmartAttributeRow();
+            row.IdHex = idHex;
+            row.Name = name;
+            row.Current = current;
+            row.Worst = current;
+            row.Threshold = threshold;
+            row.RawValue = raw;
+            row.RawHex = string.Format(CultureInfo.InvariantCulture, "{0:X12}", raw);
+            row.Status = status;
+            info.Attributes.Add(row);
+        }
+
+        private static void WriteUInt32LE(byte[] buf, int offset, uint val)
+        {
+            buf[offset] = (byte)(val & 0xFF);
+            buf[offset + 1] = (byte)((val >> 8) & 0xFF);
+            buf[offset + 2] = (byte)((val >> 16) & 0xFF);
+            buf[offset + 3] = (byte)((val >> 24) & 0xFF);
+        }
+
+        private static uint ReadUInt32LE(byte[] buf, int offset)
+        {
+            return (uint)(buf[offset] | (buf[offset + 1] << 8) | (buf[offset + 2] << 16) | (buf[offset + 3] << 24));
+        }
+
+        private static long ReadUInt64LE(byte[] buf, int offset)
+        {
+            ulong lo = ReadUInt32LE(buf, offset);
+            ulong hi = ReadUInt32LE(buf, offset + 4);
+            ulong full = lo | (hi << 32);
+            return full > (ulong)long.MaxValue ? long.MaxValue : (long)full;
         }
 
         private static StoragePhysicalDiskRecord FindPhysicalDiskRecord(
