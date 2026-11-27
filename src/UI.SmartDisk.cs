@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -926,7 +926,6 @@ namespace LunarHubApp
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(14, 12, 14, 12)
             };
-            popCard.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, BlurRadius = 20, ShadowDepth = 4, Opacity = 0.85 };
 
             StackPanel popSp = new StackPanel();
             popSp.Children.Add(new TextBlock

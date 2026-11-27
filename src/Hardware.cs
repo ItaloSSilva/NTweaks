@@ -80,7 +80,96 @@ namespace LunarHubApp
 
     public partial class LunarWindow
     {
+        private HardwareSnapshot cachedHardwareBase;
+        private ulong hwPrevIdle, hwPrevKernel, hwPrevUser;
+        private bool hwHasPrevCpu;
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct HwFileTime { public uint Low; public uint High; }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct HwMemStatusEx
+        {
+            public uint dwLength;
+            public uint dwMemoryLoad;
+            public ulong ullTotalPhys;
+            public ulong ullAvailPhys;
+            public ulong ullTotalPageFile;
+            public ulong ullAvailPageFile;
+            public ulong ullTotalVirtual;
+            public ulong ullAvailVirtual;
+            public ulong ullAvailExtendedVirtual;
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        private static extern bool GlobalMemoryStatusEx(ref HwMemStatusEx lpBuffer);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        private static extern bool GetSystemTimes(out HwFileTime idle, out HwFileTime kernel, out HwFileTime user);
+
+        private static ulong HwToUlong(HwFileTime f) { return ((ulong)f.High << 32) | f.Low; }
+
+        // Zero-WMI live counters (<1ms): updates CpuLoad, RamTotalGB, RamUsedGB, RamPct.
+        private void UpdateLiveCounters(HardwareSnapshot s)
+        {
+            try
+            {
+                HwMemStatusEx m = new HwMemStatusEx();
+                m.dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(HwMemStatusEx));
+                if (GlobalMemoryStatusEx(ref m) && m.ullTotalPhys > 0)
+                {
+                    double total = m.ullTotalPhys / (1024.0 * 1024 * 1024);
+                    double used = (m.ullTotalPhys - m.ullAvailPhys) / (1024.0 * 1024 * 1024);
+                    s.RamTotalGB = Math.Round(total, 1);
+                    s.RamUsedGB = Math.Round(used, 1);
+                    s.RamPct = (int)Math.Round(used / total * 100);
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("UpdateLiveCounters.Ram: " + ex.Message); }
+            try
+            {
+                HwFileTime i, k, u;
+                if (GetSystemTimes(out i, out k, out u))
+                {
+                    ulong idle = HwToUlong(i), kern = HwToUlong(k), user = HwToUlong(u);
+                    if (hwHasPrevCpu)
+                    {
+                        ulong dIdle = idle - hwPrevIdle;
+                        ulong dTotal = (kern - hwPrevKernel) + (user - hwPrevUser); // kernel includes idle
+                        if (dTotal > 0)
+                        {
+                            int pct = (int)Math.Round((1.0 - (double)dIdle / dTotal) * 100);
+                            s.CpuLoad = Math.Max(0, Math.Min(100, pct));
+                        }
+                    }
+                    hwPrevIdle = idle; hwPrevKernel = kern; hwPrevUser = user;
+                    hwHasPrevCpu = true;
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("UpdateLiveCounters.Cpu: " + ex.Message); }
+        }
+
         private HardwareSnapshot CollectHardwareSnapshot()
+        {
+            return CollectHardwareSnapshot(false);
+        }
+
+        private HardwareSnapshot CollectHardwareSnapshot(bool forceFullWmi)
+        {
+            if (cachedHardwareBase != null && !forceFullWmi)
+            {
+                UpdateLiveCounters(cachedHardwareBase);
+                return cachedHardwareBase;
+            }
+            HardwareSnapshot full = CollectHardwareSnapshotFullWmi();
+            UpdateLiveCounters(full);
+            cachedHardwareBase = full;
+            return full;
+        }
+
+        private HardwareSnapshot CollectHardwareSnapshotFullWmi()
         {
             HardwareSnapshot s = new HardwareSnapshot();
             try

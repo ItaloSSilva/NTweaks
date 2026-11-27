@@ -66,10 +66,11 @@ namespace LunarHubApp
         [STAThread]
         public static void Main()
         {
-            // Unlock 120 FPS global frame rate for all WPF animations & transitions
+            int tier = RenderCapability.Tier >> 16;
+            bool lowEnd = (tier < 2 || Environment.ProcessorCount <= 4);
             Timeline.DesiredFrameRateProperty.OverrideMetadata(
                 typeof(Timeline),
-                new FrameworkPropertyMetadata { DefaultValue = 120 });
+                new FrameworkPropertyMetadata { DefaultValue = lowEnd ? 30 : 60 });
 
             Application app = new Application();
             LunarWindow win = new LunarWindow();
@@ -301,8 +302,14 @@ namespace LunarHubApp
             FontFamily = FontUi;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowStyle = WindowStyle.None;
-            AllowsTransparency = true;
-            Background = Brushes.Transparent;
+            ResizeMode = ResizeMode.CanResize;
+            Background = new SolidColorBrush(Color.FromRgb(13, 13, 13));
+            System.Windows.Shell.WindowChrome chrome = new System.Windows.Shell.WindowChrome();
+            chrome.CaptionHeight = 0;
+            chrome.ResizeBorderThickness = new Thickness(6);
+            chrome.GlassFrameThickness = new Thickness(1);
+            chrome.CornerRadius = new CornerRadius(12);
+            System.Windows.Shell.WindowChrome.SetWindowChrome(this, chrome);
 
             try
             {
@@ -354,7 +361,7 @@ namespace LunarHubApp
             {
                 if (ambientRenderHandler != null)
                 {
-                    CompositionTarget.Rendering -= ambientRenderHandler;
+                    DetachAmbient();
                     ambientRenderHandler = null;
                 }
                 if (telemetryTimer != null) telemetryTimer.Stop();
@@ -580,14 +587,13 @@ namespace LunarHubApp
         {
             Border outer = new Border
             {
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(0),
                 Background = BrObsidianCanvas(),
                 BorderBrush = BorderLineBrush(),
                 BorderThickness = new Thickness(1),
-                Margin = new Thickness(10),
+                Margin = new Thickness(0),
                 ClipToBounds = true
             };
-            outer.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 24, ShadowDepth = 2, Opacity = 0.85 };
 
             Grid masterGrid = new Grid();
             masterGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
@@ -991,7 +997,6 @@ namespace LunarHubApp
                 BorderThickness = new Thickness(1),
                 Visibility = Visibility.Collapsed
             };
-            toastBorder.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 18, Opacity = 0.85 };
             StackPanel toastRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             toastRow.Children.Add(new Ellipse
             {
@@ -1101,8 +1106,27 @@ namespace LunarHubApp
             return ambientCanvas;
         }
 
+        private bool isLowEndHardware = ((RenderCapability.Tier >> 16) < 2 || Environment.ProcessorCount <= 4);
+        private bool ambientAttached;
+        private bool ambientHooksWired;
+
+        private void AttachAmbient()
+        {
+            if (ambientAttached || ambientRenderHandler == null) return;
+            ambientAttached = true;
+            CompositionTarget.Rendering += ambientRenderHandler;
+        }
+
+        private void DetachAmbient()
+        {
+            if (!ambientAttached || ambientRenderHandler == null) return;
+            ambientAttached = false;
+            CompositionTarget.Rendering -= ambientRenderHandler;
+        }
+
         private void StartAmbientRenderLoop()
         {
+            if (isLowEndHardware) return;
             if (ambientRenderHandler != null) return;
             renderClock = Stopwatch.StartNew();
             lastRenderSec = 0;
@@ -1113,7 +1137,7 @@ namespace LunarHubApp
 
                 double nowSec = renderClock.Elapsed.TotalSeconds;
                 double dt = nowSec - lastRenderSec;
-                if (dt < 0.004) return;
+                if (dt < 0.033) return;
                 lastRenderSec = nowSec;
 
                 if (ambientGlowOrb1 != null && ambientGlowOrb2 != null)
@@ -1122,7 +1146,18 @@ namespace LunarHubApp
                     Canvas.SetLeft(ambientGlowOrb2, 620 - Math.Cos(nowSec * 0.30) * 38);
                 }
             };
-            CompositionTarget.Rendering += ambientRenderHandler;
+            AttachAmbient();
+            if (!ambientHooksWired)
+            {
+                ambientHooksWired = true;
+                Deactivated += (s2, e2) => DetachAmbient();
+                Activated += (s2, e2) => AttachAmbient();
+                StateChanged += (s2, e2) =>
+                {
+                    if (WindowState == WindowState.Minimized) DetachAmbient();
+                    else if (IsActive) AttachAmbient();
+                };
+            }
         }
 
         private Border CreateRailNavItem(int index, string label, string badgeText, bool active, out TextBlock outLabel, out TextBlock outBadge)
@@ -1273,7 +1308,6 @@ namespace LunarHubApp
                 BorderThickness = new Thickness(1),
                 Visibility = Visibility.Collapsed
             };
-            mascotChatPanel.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 28, ShadowDepth = 4, Opacity = 0.9 };
 
             Grid chatGrid = new Grid();
             chatGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1424,7 +1458,6 @@ namespace LunarHubApp
                 RenderTransform = mascotTransforms,
                 ToolTip = "Luna IA • Clique para abrir | Arraste para mover | Scroll para redimensionar"
             };
-            mascotOrbButton.Effect = new DropShadowEffect { Color = Color.FromRgb(14, 165, 233), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.48 };
 
             Canvas mascotFace = BuildMoonMascotIconCanvas(36);
             mascotFace.HorizontalAlignment = HorizontalAlignment.Center;
@@ -1436,12 +1469,10 @@ namespace LunarHubApp
             mascotOrbButton.MouseEnter += (s, e) =>
             {
                 mascotOrbButton.Background = BrSurfaceBento();
-                mascotOrbButton.Effect = new DropShadowEffect { Color = Color.FromRgb(14, 165, 233), BlurRadius = 24, ShadowDepth = 0, Opacity = 0.75 };
             };
             mascotOrbButton.MouseLeave += (s, e) =>
             {
                 mascotOrbButton.Background = BrSurfaceWell();
-                mascotOrbButton.Effect = new DropShadowEffect { Color = Color.FromRgb(14, 165, 233), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.48 };
             };
 
             mascotOrbButton.MouseWheel += (s, e) =>
@@ -1761,6 +1792,12 @@ namespace LunarHubApp
         private void AnimateElementEntrance(UIElement el)
         {
             if (el == null) return;
+            if (isLowEndHardware)
+            {
+                el.Opacity = 1.0;
+                el.RenderTransform = null;
+                return;
+            }
             TranslateTransform tt = new TranslateTransform(0, 10);
             el.RenderTransform = tt;
             el.Opacity = 0.0;

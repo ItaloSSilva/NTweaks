@@ -41,7 +41,6 @@ namespace LunarHubApp
                     StrokeStartLineCap = PenLineCap.Round,
                     StrokeEndLineCap = PenLineCap.Round
                 };
-                nvEye.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.5 };
                 c.Children.Add(nvEye);
                 addBrandLabel("NVIDIA", 4.5);
                 return c;
@@ -55,7 +54,6 @@ namespace LunarHubApp
                     Data = Geometry.Parse("M 17,3 L 29,3 L 29,15 L 25,11 L 20,16 L 16,12 L 21,7 Z M 15,13 L 19,17 L 14,22 L 19,22 L 15,25 L 6,25 L 6,16 L 10,12 L 10,17 Z"),
                     Fill = WhiteGrad()
                 };
-                amdArrow.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.45 };
                 c.Children.Add(amdArrow);
                 addBrandLabel(h.Contains("RADEON") ? "RADEON" : "AMD", h.Contains("RADEON") ? 3.5 : 8.5);
                 return c;
@@ -87,7 +85,6 @@ namespace LunarHubApp
                     StrokeThickness = 1.5,
                     Fill = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255))
                 };
-                shield.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.45 };
                 c.Children.Add(shield);
                 addBrandLabel("MSI", 10);
                 return c;
@@ -103,7 +100,6 @@ namespace LunarHubApp
                     StrokeThickness = 1.7,
                     Fill = new SolidColorBrush(Color.FromArgb(25, 255, 255, 255))
                 };
-                rogEye.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.45 };
                 c.Children.Add(rogEye);
                 addBrandLabel(h.Contains("ROG") ? "ASUS ROG" : (h.Contains("TUF") ? "ASUS TUF" : "ASUS"), h.Contains("ROG") || h.Contains("TUF") ? 2 : 8);
                 return c;
@@ -119,7 +115,6 @@ namespace LunarHubApp
                     StrokeThickness = 1.6,
                     Fill = new SolidColorBrush(Color.FromArgb(25, 255, 255, 255))
                 };
-                falcon.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.45 };
                 c.Children.Add(falcon);
                 addBrandLabel(h.Contains("AORUS") ? "AORUS" : "GIGABYTE", h.Contains("AORUS") ? 6 : 2);
                 return c;
@@ -252,7 +247,6 @@ namespace LunarHubApp
                     StrokeStartLineCap = PenLineCap.Round,
                     StrokeEndLineCap = PenLineCap.Round
                 };
-                wave1.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 7, ShadowDepth = 0, Opacity = 0.45 };
                 c.Children.Add(wave1);
                 addBrandLabel("SEAGATE", 2.5);
                 return c;
@@ -312,7 +306,6 @@ namespace LunarHubApp
                     Data = Geometry.Parse("M 8,21 C 10,13 14,7 22,4 C 19,11 19,16 21,21 Z M 15,22 C 17,15 21,10 28,8 C 25,14 25,18 27,22 Z"),
                     Fill = WhiteGrad()
                 };
-                sails.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 7, ShadowDepth = 0, Opacity = 0.45 };
                 c.Children.Add(sails);
                 addBrandLabel("CORSAIR", 3);
                 return c;
@@ -339,7 +332,6 @@ namespace LunarHubApp
                     StrokeThickness = 1.6,
                     Fill = new SolidColorBrush(Color.FromArgb(20, 255, 255, 255))
                 };
-                m2Chip.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 7, ShadowDepth = 0, Opacity = 0.4 };
                 c.Children.Add(m2Chip);
                 addBrandLabel(label, label.Length > 6 ? 2 : 5.5);
                 return c;
@@ -376,7 +368,6 @@ namespace LunarHubApp
                     Stroke = WhiteGrad(),
                     StrokeThickness = 1.5
                 };
-                dimm.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 7, ShadowDepth = 0, Opacity = 0.4 };
                 c.Children.Add(dimm);
                 addBrandLabel(ramTag, 7.5);
                 return c;

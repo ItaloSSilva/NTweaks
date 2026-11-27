@@ -135,7 +135,6 @@ namespace LunarHubApp
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            coreDisc.Effect = new DropShadowEffect { Color = Color.FromRgb(14, 165, 233), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.35 };
 
             prismStageCanvas = new Canvas
             {
@@ -217,7 +216,7 @@ namespace LunarHubApp
             Task<HardwareSnapshot> hwTask = Task.Run(() => CollectHardwareSnapshot());
 
             Stopwatch sw = Stopwatch.StartNew();
-            double totalDurationSec = 1.35;
+            double totalDurationSec = 0.45;
 
             while (true)
             {
@@ -235,7 +234,7 @@ namespace LunarHubApp
                 txtSplashPct.Text = pct + "%";
 
                 if (t >= 1.0) break;
-                await Task.Delay(10);
+                await Task.Delay(33);
             }
 
             currentSnap = await hwTask;
@@ -262,8 +261,12 @@ namespace LunarHubApp
             AnimateDouble(popupOverlay, UIElement.OpacityProperty, 1.0, 220);
             AnimateElementEntrance(popupOverlay.Child);
 
-            telemetryTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-            telemetryTimer.Tick += async (ts, te) => await RefreshTelemetryAsync();
+            telemetryTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+            telemetryTimer.Tick += async (ts, te) =>
+            {
+                if (WindowState != WindowState.Minimized && IsActive && tabSistema != null && tabSistema.Visibility == Visibility.Visible)
+                    await RefreshTelemetryAsync();
+            };
             telemetryTimer.Start();
 
             // Pre-load SMART Disk health count in background for the left rail badge
@@ -294,7 +297,6 @@ namespace LunarHubApp
                 Padding = new Thickness(26, 24, 26, 24),
                 ClipToBounds = true
             };
-            card.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 28, ShadowDepth = 4, Opacity = 0.9 };
 
             StackPanel sp = new StackPanel();
 

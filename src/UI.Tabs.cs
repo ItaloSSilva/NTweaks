@@ -890,7 +890,6 @@ namespace LunarHubApp
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(24, 20, 24, 20)
             };
-            card.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 32, ShadowDepth = 4, Opacity = 0.95 };
 
             Grid g = new Grid();
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -1232,12 +1231,12 @@ namespace LunarHubApp
                 await Task.Run(() => ApplyTweakInSystem(d.Id, enable));
 
                 int startPct = (int)Math.Round((i * 100.0) / total);
-                for (int p = startPct + 1; p <= targetPct; p += 3)
+                for (int p = startPct + 1; p <= targetPct; p += 8)
                 {
                     if (p > targetPct) p = targetPct;
                     c.TxtProgressPct.Text = p + "%";
                     c.BarProgressFill.Width = (p / 100.0) * trackW;
-                    await Task.Delay(10);
+                    await Task.Delay(33);
                 }
                 c.TxtProgressPct.Text = targetPct + "%";
                 c.BarProgressFill.Width = (targetPct / 100.0) * trackW;
@@ -1603,12 +1602,12 @@ namespace LunarHubApp
                 itemInstallSucceeded[item.DeviceName] = cmdOk;
 
                 int startPct = (int)Math.Round((i * 85.0) / selected.Count);
-                for (int p = startPct + 1; p <= targetPct; p += 3)
+                for (int p = startPct + 1; p <= targetPct; p += 8)
                 {
                     if (p > targetPct) p = targetPct;
                     txtDriverPct.Text = p + "%";
                     barDriverFill.Width = (p / 100.0) * trackW;
-                    await Task.Delay(10);
+                    await Task.Delay(33);
                 }
             }
 
