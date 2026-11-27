@@ -27,6 +27,7 @@ namespace LunarHubApp
         public Dictionary<string, CheckBox> CheckBoxes = new Dictionary<string, CheckBox>();
         public Dictionary<string, Border> StatusBadges = new Dictionary<string, Border>();
         public Dictionary<string, TextBlock> StatusTexts = new Dictionary<string, TextBlock>();
+        public List<Border> RowBorders = new List<Border>();
         public Button BtnStandard;
         public Button BtnAdvanced;
         public Button BtnCustom;
@@ -43,6 +44,19 @@ namespace LunarHubApp
     public class FixItemView
     {
         public string Id;
+        public string Title;
+        public string Subtitle;
+        public Border CardBorder;
+        public Border BadgeBorder;
+        public TextBlock BadgeText;
+    }
+
+    public class NavItemControls
+    {
+        public int Index;
+        public Button Button;
+        public Border AccentBar;
+        public TextBlock LabelText;
         public Border BadgeBorder;
         public TextBlock BadgeText;
     }
@@ -66,20 +80,19 @@ namespace LunarHubApp
     public partial class LunarWindow : Window
     {
         private Grid mainLayerGrid;
-        private Canvas starfieldCanvas;
-        private List<Ellipse> twinklingStars = new List<Ellipse>();
-        private List<Ellipse> floatingEmbers = new List<Ellipse>();
-        private Ellipse nebulaOrb1;
-        private Ellipse nebulaOrb2;
+        private Canvas ambientCanvas;
+        private Ellipse ambientGlowOrb1;
+        private Ellipse ambientGlowOrb2;
         private Stopwatch renderClock;
         private double lastRenderSec = 0;
+        private ScrollViewer mainScrollViewer;
 
+        // Splash & System Popup
         private Border splashOverlay;
-        private Canvas moonPhaseCanvas;
+        private Canvas prismStageCanvas;
         private RotateTransform splashRingInnerRot;
         private RotateTransform splashRingOuterRot;
         private Ellipse splashCoronaHalo;
-        private Ellipse barCometHead;
         private TextBlock txtMoonPhaseName;
         private TextBlock txtSplashPct;
         private Border barSplashFill;
@@ -89,7 +102,9 @@ namespace LunarHubApp
         private TextBlock txtPopupModel;
         private TextBlock txtPopupOs;
 
+        // Tabs & Navigation Rail
         private Panel tabSistema;
+        private Panel tabSmartDisk;
         private Panel tabTweaks;
         private Panel tabWindows;
         private Panel tabResfriamento;
@@ -100,12 +115,21 @@ namespace LunarHubApp
         private Grid windowsHostGrid;
         private Grid coolingHostGrid;
 
-        private Button btnTabSistema;
-        private Button btnTabTweaks;
-        private Button btnTabWindows;
-        private Button btnTabResfriamento;
-        private Button btnTabFixes;
-        private Button btnTabAuditoria;
+        private List<NavItemControls> navItems = new List<NavItemControls>();
+        private TextBlock txtNavTweaksLabel;
+        private TextBlock txtNavWindowsLabel;
+        private TextBlock txtBadgeSistema;
+        private TextBlock txtBadgeSmart;
+        private TextBlock txtBadgeTweaks;
+        private TextBlock txtBadgeWindows;
+        private TextBlock txtBadgeCooling;
+        private TextBlock txtBadgeFixes;
+        private TextBlock txtBadgeAudit;
+        private TextBox txtQuickSearch;
+        private TextBlock txtSearchPlaceholder;
+        private TextBlock txtSearchClearHint;
+        private Button btnQuickRestoreRail;
+        private int currentTabIndex = 0;
 
         // Module 1..8 Live Auditor UI Fields
         private TextBlock txtBenchBeforeTimer;
@@ -144,26 +168,33 @@ namespace LunarHubApp
 
         private TextBlock txtRestoreVaultAudit;
 
-        // Hardware UI blocks + Lunar Ring Arcs
+        // Top Bar Dynamic Status Pill & Hardware UI Fields
         private TextBlock txtSysDevice;
         private TextBlock txtSysOs;
+        private TextBlock txtSysLiveTelemetry;
 
         private TextBlock txtCpuName;
         private TextBlock txtCpuMetric;
         private TextBlock txtCpuPctBig;
         private System.Windows.Shapes.Path arcCpu;
+        private Ellipse trackCpu;
+        private Ellipse discCpu;
         private Border logoCpuHost;
 
         private TextBlock txtGpuName;
         private TextBlock txtGpuMetric;
         private TextBlock txtGpuVramBig;
         private System.Windows.Shapes.Path arcGpu;
+        private Ellipse trackGpu;
+        private Ellipse discGpu;
         private Border logoGpuHost;
 
         private TextBlock txtRamName;
         private TextBlock txtRamMetric;
         private TextBlock txtRamPctBig;
         private System.Windows.Shapes.Path arcRam;
+        private Ellipse trackRam;
+        private Ellipse discRam;
         private Border logoRamHost;
 
         private TextBlock txtBoardName;
@@ -216,25 +247,58 @@ namespace LunarHubApp
         private StackPanel auditRowsStack;
         private TextBlock txtAuditSummary;
 
-        // 120 FPS cached frozen brushes, templates, render handler & re-entrancy guards
+        // Frozen Design System Brushes, Fonts & Cached ControlTemplates (120 FPS zero-GC)
+        private static readonly FontFamily FontUi = new FontFamily("Segoe UI");
+        private static readonly FontFamily FontMono = new FontFamily("Consolas");
+
         private static LinearGradientBrush cachedWhiteGrad;
-        private static LinearGradientBrush cachedGameThemeBackdropGrad;
-        private static LinearGradientBrush cachedCardSurfaceGrad;
-        private static SolidColorBrush cachedBorderLineBrush;
+        private static SolidColorBrush cachedObsidianCanvas;
+        private static DrawingBrush cachedDotMatrixBrush;
+        private static SolidColorBrush cachedSurfacePanel;
+        private static SolidColorBrush cachedSurfaceBento;
+        private static SolidColorBrush cachedSurfaceWell;
+        private static SolidColorBrush cachedHairlineBorder;
+        private static LinearGradientBrush cachedBentoRimBorder;
+        private static SolidColorBrush cachedAzure;
+        private static SolidColorBrush cachedAzureHover;
+        private static LinearGradientBrush cachedAzureGrad;
+        private static SolidColorBrush cachedAzureSubtle;
+        private static SolidColorBrush cachedAzureBorder;
+        private static SolidColorBrush cachedNavActiveBg;
+
+        private static SolidColorBrush cachedOptimal;
+        private static SolidColorBrush cachedOptimalTrack;
+        private static SolidColorBrush cachedOptimalDisc;
+        private static SolidColorBrush cachedWarning;
+        private static SolidColorBrush cachedWarningTrack;
+        private static SolidColorBrush cachedWarningDisc;
+        private static SolidColorBrush cachedCritical;
+        private static SolidColorBrush cachedCriticalTrack;
+        private static SolidColorBrush cachedCriticalDisc;
+
+        private static SolidColorBrush cachedTextPrimary;
+        private static SolidColorBrush cachedTextSecondary;
+        private static SolidColorBrush cachedTextFaint;
+
         private static ControlTemplate cachedPresetBtnTemplate;
-        private static ControlTemplate cachedPillBtnTemplate;
+        private static ControlTemplate cachedNavBtnTemplate;
         private static ControlTemplate cachedActionBtnTemplate;
-        private EventHandler starfieldRenderHandler;
+        private static ControlTemplate cachedSecondaryBtnTemplate;
+        private static ControlTemplate cachedCheckBoxTemplate;
+        private static ControlTemplate cachedWindowBtnTemplate;
+
+        private EventHandler ambientRenderHandler;
         private bool isRefreshingTelemetry = false;
         private bool isRefreshingAuditLab = false;
 
         public LunarWindow()
         {
             Title = "NTweaks";
-            Width = 1080;
-            Height = 770;
-            MinWidth = 920;
-            MinHeight = 660;
+            Width = 1160;
+            Height = 800;
+            MinWidth = 980;
+            MinHeight = 680;
+            FontFamily = FontUi;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
@@ -256,11 +320,28 @@ namespace LunarHubApp
 
             BuildInterface();
 
+            PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.OemQuestion || e.Key == Key.Divide)
+                {
+                    if (!(Keyboard.FocusedElement is TextBox) && txtQuickSearch != null && mainLayerGrid.Visibility == Visibility.Visible)
+                    {
+                        txtQuickSearch.Focus();
+                        e.Handled = true;
+                    }
+                }
+                else if (e.Key == Key.Escape && txtQuickSearch != null && !string.IsNullOrEmpty(txtQuickSearch.Text))
+                {
+                    txtQuickSearch.Text = "";
+                    e.Handled = true;
+                }
+            };
+
             Loaded += async (s, e) =>
             {
                 try
                 {
-                    StartNocturnalStarfieldAnimation();
+                    StartAmbientRenderLoop();
                     await RunStartupIdentificationAsync();
                 }
                 catch (Exception ex)
@@ -271,14 +352,31 @@ namespace LunarHubApp
 
             Closed += (s, e) =>
             {
-                if (starfieldRenderHandler != null)
+                if (ambientRenderHandler != null)
                 {
-                    CompositionTarget.Rendering -= starfieldRenderHandler;
-                    starfieldRenderHandler = null;
+                    CompositionTarget.Rendering -= ambientRenderHandler;
+                    ambientRenderHandler = null;
                 }
                 if (telemetryTimer != null) telemetryTimer.Stop();
                 if (toastTimer != null) toastTimer.Stop();
             };
+        }
+
+        // ==========================================
+        // FROZEN DESIGN SYSTEM PALETTE (ORIGINKIT + TEMPLENS + SKIPER)
+        // ==========================================
+        private static SolidColorBrush FreezeBrush(byte a, byte r, byte g, byte b)
+        {
+            var br = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+            br.Freeze();
+            return br;
+        }
+
+        private static SolidColorBrush FreezeBrush(byte r, byte g, byte b)
+        {
+            var br = new SolidColorBrush(Color.FromRgb(r, g, b));
+            br.Freeze();
+            return br;
         }
 
         private LinearGradientBrush WhiteGrad()
@@ -286,120 +384,354 @@ namespace LunarHubApp
             if (cachedWhiteGrad == null)
             {
                 var br = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-                br.GradientStops.Add(new GradientStop(Color.FromRgb(255, 255, 255), 0.0));
-                br.GradientStops.Add(new GradientStop(Color.FromRgb(182, 190, 210), 1.0));
+                br.GradientStops.Add(new GradientStop(Color.FromRgb(244, 244, 245), 0.0));
+                br.GradientStops.Add(new GradientStop(Color.FromRgb(183, 183, 184), 1.0));
                 br.Freeze();
                 cachedWhiteGrad = br;
             }
             return cachedWhiteGrad;
         }
 
-        private LinearGradientBrush GameThemeBackdropGrad()
+        private SolidColorBrush BrObsidianCanvas()
         {
-            if (cachedGameThemeBackdropGrad == null)
-            {
-                // Dark Moon RPG Game Theme (Hallownest / Eternal Nokron Midnight Eclipse Gradient)
-                var br = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
-                br.GradientStops.Add(new GradientStop(Color.FromRgb(4, 5, 11), 0.0));
-                br.GradientStops.Add(new GradientStop(Color.FromRgb(10, 13, 28), 0.45));
-                br.GradientStops.Add(new GradientStop(Color.FromRgb(16, 14, 34), 0.78));
-                br.GradientStops.Add(new GradientStop(Color.FromRgb(5, 6, 14), 1.0));
-                br.Freeze();
-                cachedGameThemeBackdropGrad = br;
-            }
-            return cachedGameThemeBackdropGrad;
+            if (cachedObsidianCanvas == null) cachedObsidianCanvas = FreezeBrush(13, 13, 13); // #0D0D0D
+            return cachedObsidianCanvas;
         }
 
-        private LinearGradientBrush CardSurfaceGrad()
+        private DrawingBrush BrDotMatrixCanvas()
         {
-            if (cachedCardSurfaceGrad == null)
+            if (cachedDotMatrixBrush == null)
             {
-                var br = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
-                br.GradientStops.Add(new GradientStop(Color.FromArgb(205, 16, 19, 32), 0.0));
-                br.GradientStops.Add(new GradientStop(Color.FromArgb(228, 8, 10, 18), 1.0));
-                br.Freeze();
-                cachedCardSurfaceGrad = br;
+                DrawingGroup dg = new DrawingGroup();
+                dg.Children.Add(new GeometryDrawing(BrObsidianCanvas(), null, new RectangleGeometry(new Rect(0, 0, 16, 16))));
+                dg.Children.Add(new GeometryDrawing(FreezeBrush(11, 255, 255, 255), null, new EllipseGeometry(new Point(8, 8), 0.7, 0.7)));
+                dg.Freeze();
+
+                var db = new DrawingBrush(dg)
+                {
+                    TileMode = TileMode.Tile,
+                    Viewport = new Rect(0, 0, 16, 16),
+                    ViewportUnits = BrushMappingMode.Absolute,
+                    Stretch = Stretch.None
+                };
+                db.Freeze();
+                cachedDotMatrixBrush = db;
             }
-            return cachedCardSurfaceGrad;
+            return cachedDotMatrixBrush;
+        }
+
+        private SolidColorBrush BrSurfacePanel()
+        {
+            if (cachedSurfacePanel == null) cachedSurfacePanel = FreezeBrush(22, 22, 24); // #161618
+            return cachedSurfacePanel;
+        }
+
+        private SolidColorBrush BrSurfaceBento()
+        {
+            if (cachedSurfaceBento == null) cachedSurfaceBento = FreezeBrush(29, 29, 32); // #1D1D20
+            return cachedSurfaceBento;
+        }
+
+        private SolidColorBrush BrSurfaceWell()
+        {
+            if (cachedSurfaceWell == null) cachedSurfaceWell = FreezeBrush(18, 18, 20); // #121214
+            return cachedSurfaceWell;
         }
 
         private SolidColorBrush BorderLineBrush()
         {
-            if (cachedBorderLineBrush == null)
-            {
-                var br = new SolidColorBrush(Color.FromArgb(44, 215, 228, 255));
-                br.Freeze();
-                cachedBorderLineBrush = br;
-            }
-            return cachedBorderLineBrush;
+            if (cachedHairlineBorder == null) cachedHairlineBorder = FreezeBrush(42, 42, 45); // #2A2A2D
+            return cachedHairlineBorder;
         }
 
+        private LinearGradientBrush BrBentoRimBorder()
+        {
+            if (cachedBentoRimBorder == null)
+            {
+                var br = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+                br.GradientStops.Add(new GradientStop(Color.FromArgb(24, 255, 255, 255), 0.0));
+                br.GradientStops.Add(new GradientStop(Color.FromRgb(42, 42, 45), 0.08));
+                br.GradientStops.Add(new GradientStop(Color.FromRgb(42, 42, 45), 1.0));
+                br.Freeze();
+                cachedBentoRimBorder = br;
+            }
+            return cachedBentoRimBorder;
+        }
+
+        private SolidColorBrush BrAzure()
+        {
+            if (cachedAzure == null) cachedAzure = FreezeBrush(14, 165, 233); // #0EA5E9
+            return cachedAzure;
+        }
+
+        private SolidColorBrush BrAzureHover()
+        {
+            if (cachedAzureHover == null) cachedAzureHover = FreezeBrush(0, 144, 255); // #0090FF
+            return cachedAzureHover;
+        }
+
+        private LinearGradientBrush BrAzureGrad()
+        {
+            if (cachedAzureGrad == null)
+            {
+                var br = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+                br.GradientStops.Add(new GradientStop(Color.FromRgb(14, 165, 233), 0.0));
+                br.GradientStops.Add(new GradientStop(Color.FromRgb(0, 144, 255), 1.0));
+                br.Freeze();
+                cachedAzureGrad = br;
+            }
+            return cachedAzureGrad;
+        }
+
+        private SolidColorBrush BrAzureSubtle()
+        {
+            if (cachedAzureSubtle == null) cachedAzureSubtle = FreezeBrush(26, 14, 165, 233);
+            return cachedAzureSubtle;
+        }
+
+        private SolidColorBrush BrAzureBorder()
+        {
+            if (cachedAzureBorder == null) cachedAzureBorder = FreezeBrush(115, 14, 165, 233);
+            return cachedAzureBorder;
+        }
+
+        private SolidColorBrush BrNavActiveBg()
+        {
+            if (cachedNavActiveBg == null) cachedNavActiveBg = FreezeBrush(31, 36, 45); // #1F242D
+            return cachedNavActiveBg;
+        }
+
+        private SolidColorBrush BrOptimal()
+        {
+            if (cachedOptimal == null) cachedOptimal = FreezeBrush(75, 230, 129); // #4BE681
+            return cachedOptimal;
+        }
+
+        private SolidColorBrush BrOptimalTrack()
+        {
+            if (cachedOptimalTrack == null) cachedOptimalTrack = FreezeBrush(11, 46, 23); // #0B2E17
+            return cachedOptimalTrack;
+        }
+
+        private SolidColorBrush BrOptimalDisc()
+        {
+            if (cachedOptimalDisc == null) cachedOptimalDisc = FreezeBrush(32, 48, 39); // #203027
+            return cachedOptimalDisc;
+        }
+
+        private SolidColorBrush BrWarning()
+        {
+            if (cachedWarning == null) cachedWarning = FreezeBrush(230, 215, 75); // #E6D74B
+            return cachedWarning;
+        }
+
+        private SolidColorBrush BrWarningTrack()
+        {
+            if (cachedWarningTrack == null) cachedWarningTrack = FreezeBrush(43, 39, 11); // #2B270B
+            return cachedWarningTrack;
+        }
+
+        private SolidColorBrush BrWarningDisc()
+        {
+            if (cachedWarningDisc == null) cachedWarningDisc = FreezeBrush(42, 38, 18); // #2A2612
+            return cachedWarningDisc;
+        }
+
+        private SolidColorBrush BrCritical()
+        {
+            if (cachedCritical == null) cachedCritical = FreezeBrush(255, 90, 95); // #FF5A5F
+            return cachedCritical;
+        }
+
+        private SolidColorBrush BrCriticalTrack()
+        {
+            if (cachedCriticalTrack == null) cachedCriticalTrack = FreezeBrush(51, 18, 20); // #331214
+            return cachedCriticalTrack;
+        }
+
+        private SolidColorBrush BrCriticalDisc()
+        {
+            if (cachedCriticalDisc == null) cachedCriticalDisc = FreezeBrush(45, 20, 22); // #2D1416
+            return cachedCriticalDisc;
+        }
+
+        private SolidColorBrush BrTextPrimary()
+        {
+            if (cachedTextPrimary == null) cachedTextPrimary = FreezeBrush(244, 244, 245); // #F4F4F5
+            return cachedTextPrimary;
+        }
+
+        private SolidColorBrush BrTextSecondary()
+        {
+            if (cachedTextSecondary == null) cachedTextSecondary = FreezeBrush(183, 183, 184); // #B7B7B8
+            return cachedTextSecondary;
+        }
+
+        private SolidColorBrush BrTextFaint()
+        {
+            if (cachedTextFaint == null) cachedTextFaint = FreezeBrush(107, 107, 116); // #6B6B74
+            return cachedTextFaint;
+        }
+
+        // ==========================================
+        // MAIN SHELL (SKIPER TOP BAR + ORIGINKIT RAIL)
+        // ==========================================
         private void BuildInterface()
         {
             Border outer = new Border
             {
                 CornerRadius = new CornerRadius(16),
-                Background = GameThemeBackdropGrad(),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(75, 200, 218, 255)),
-                BorderThickness = new Thickness(1.2),
+                Background = BrObsidianCanvas(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1),
                 Margin = new Thickness(10),
                 ClipToBounds = true
             };
-            outer.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 24, ShadowDepth = 2, Opacity = 0.9 };
+            outer.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 24, ShadowDepth = 2, Opacity = 0.85 };
 
             Grid masterGrid = new Grid();
-            masterGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) });
+            masterGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
             masterGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            // ==========================================
-            // NOCTURNAL GRAPHIC ELEMENTS (STARFIELD + CONSTELLATIONS + ECLIPSE HALO)
-            // ==========================================
-            Canvas nocturnalLayer = BuildNocturnalBackdropCanvas();
-            Grid.SetRowSpan(nocturnalLayer, 2);
-            masterGrid.Children.Add(nocturnalLayer);
+            // Subtle 4% dot-matrix canvas + minimal drifting azure glow
+            Border dotBackdrop = new Border
+            {
+                Background = BrDotMatrixCanvas(),
+                IsHitTestVisible = false
+            };
+            Grid.SetRowSpan(dotBackdrop, 2);
+            masterGrid.Children.Add(dotBackdrop);
 
-            // Top Window Bar
+            ambientCanvas = BuildMinimalAmbientCanvas();
+            Grid.SetRowSpan(ambientCanvas, 2);
+            masterGrid.Children.Add(ambientCanvas);
+
+            // ==========================================
+            // SKIPER TOP BAR (48px)
+            // ==========================================
             Border titleBar = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(180, 6, 6, 10)),
+                Background = BrSurfacePanel(),
                 CornerRadius = new CornerRadius(16, 16, 0, 0),
                 BorderBrush = BorderLineBrush(),
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(18, 0, 12, 0)
+                Padding = new Thickness(16, 0, 12, 0)
             };
             titleBar.MouseLeftButtonDown += (s, e) =>
             {
+                if (e.OriginalSource is Button) return;
                 if (e.ClickCount == 2)
                     WindowState = (WindowState == WindowState.Maximized) ? WindowState.Normal : WindowState.Maximized;
                 else
                     DragMove();
             };
 
-            DockPanel titleDock = new DockPanel { LastChildFill = false };
+            Grid topBarGrid = new Grid();
+            topBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            topBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            topBarGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            // Left: Geometric N Prism mark + NTweaks + Emerald Status Dot
             StackPanel titleLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            System.Windows.Shapes.Path miniMoon = new System.Windows.Shapes.Path
-            {
-                Data = Geometry.Parse("M 8,0 A 8,8 0 1,0 16,12 A 6.5,6.5 0 1,1 8,0 Z"),
-                Fill = WhiteGrad(),
-                Width = 14,
-                Height = 14,
-                Stretch = Stretch.Uniform,
-                Margin = new Thickness(0, 0, 9, 0)
-            };
-            miniMoon.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.6 };
+            Canvas prismLogo = BuildNPrismVectorMark(22);
+            prismLogo.Margin = new Thickness(0, 0, 10, 0);
+
             TextBlock appCaption = new TextBlock
             {
                 Text = "NTweaks",
-                Foreground = WhiteGrad(),
-                FontSize = 13.5,
+                Foreground = BrTextPrimary(),
+                FontSize = 14,
                 FontWeight = FontWeights.Bold,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            titleLeft.Children.Add(miniMoon);
-            titleLeft.Children.Add(appCaption);
-            DockPanel.SetDock(titleLeft, Dock.Left);
-            titleDock.Children.Add(titleLeft);
 
+            Ellipse statusDot = new Ellipse
+            {
+                Width = 6,
+                Height = 6,
+                Fill = BrOptimal(),
+                Margin = new Thickness(8, 1, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = "Motor de diagnóstico e registro ativo"
+            };
+            titleLeft.Children.Add(prismLogo);
+            titleLeft.Children.Add(appCaption);
+            titleLeft.Children.Add(statusDot);
+            Grid.SetColumn(titleLeft, 0);
+            topBarGrid.Children.Add(titleLeft);
+
+            // Center: Skiper Dynamic Status Pill
+            Border sysMetaPill = new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(14, 5, 14, 5)
+            };
+            StackPanel sysMeta = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Ellipse pillDot = new Ellipse
+            {
+                Width = 6,
+                Height = 6,
+                Fill = BrOptimal(),
+                Margin = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            txtSysDevice = new TextBlock
+            {
+                Text = "PC",
+                FontSize = 11.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = BrTextPrimary(),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            TextBlock dotSep1 = new TextBlock
+            {
+                Text = "  ·  ",
+                FontSize = 11.5,
+                Foreground = BrTextFaint(),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            txtSysLiveTelemetry = new TextBlock
+            {
+                Text = "CPU --% · RAM -- GB",
+                FontSize = 11.2,
+                FontFamily = FontMono,
+                Foreground = BrAzure(),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            TextBlock dotSep2 = new TextBlock
+            {
+                Text = "  ·  ",
+                FontSize = 11.5,
+                Foreground = BrTextFaint(),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            txtSysOs = new TextBlock
+            {
+                Text = "Windows",
+                FontSize = 11.2,
+                Foreground = BrTextSecondary(),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            sysMeta.Children.Add(pillDot);
+            sysMeta.Children.Add(txtSysDevice);
+            sysMeta.Children.Add(dotSep1);
+            sysMeta.Children.Add(txtSysLiveTelemetry);
+            sysMeta.Children.Add(dotSep2);
+            sysMeta.Children.Add(txtSysOs);
+            sysMetaPill.Child = sysMeta;
+            Grid.SetColumn(sysMetaPill, 1);
+            topBarGrid.Children.Add(sysMetaPill);
+
+            // Right: 32x32 Squircle Window Controls
             StackPanel winBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             Button btnMin = CreateWindowButton("—", false);
             btnMin.Click += (s, e) => WindowState = WindowState.Minimized;
@@ -410,127 +742,215 @@ namespace LunarHubApp
             winBtns.Children.Add(btnMin);
             winBtns.Children.Add(btnMax);
             winBtns.Children.Add(btnClose);
-            DockPanel.SetDock(winBtns, Dock.Right);
-            titleDock.Children.Add(winBtns);
+            Grid.SetColumn(winBtns, 2);
+            topBarGrid.Children.Add(winBtns);
 
-            titleBar.Child = titleDock;
+            titleBar.Child = topBarGrid;
             Grid.SetRow(titleBar, 0);
             masterGrid.Children.Add(titleBar);
 
+            // ==========================================
+            // BODY HOST
+            // ==========================================
             Grid bodyHost = new Grid();
             Grid.SetRow(bodyHost, 1);
 
-            // ==========================================
-            // MAIN LAYER
-            // ==========================================
             mainLayerGrid = new Grid { Visibility = Visibility.Collapsed };
-            mainLayerGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            mainLayerGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            mainLayerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(228) });
+            mainLayerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            // Compact Navigation Header
-            Grid navHeader = new Grid { Margin = new Thickness(24, 16, 24, 14) };
-            navHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            navHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-            Border navContainer = new Border
+            // ==========================================
+            // ORIGINKIT LEFT RAIL (228px)
+            // ==========================================
+            Border leftRail = new Border
             {
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Background = new SolidColorBrush(Color.FromArgb(210, 10, 11, 16)),
+                Background = BrSurfacePanel(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(0, 0, 1, 0),
+                Padding = new Thickness(12, 14, 12, 14)
+            };
+            Grid railGrid = new Grid();
+            railGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Search
+            railGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Nav Pills
+            railGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Bottom Restore Card
+
+            // 1. "/" Quick Search Input Box
+            Border searchBoxBorder = new Border
+            {
+                Background = BrSurfaceWell(),
                 BorderBrush = BorderLineBrush(),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(11),
-                Padding = new Thickness(4)
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(10, 6, 8, 6),
+                Margin = new Thickness(0, 0, 0, 14)
             };
-            StackPanel navStack = new StackPanel { Orientation = Orientation.Horizontal };
-            btnTabSistema = CreateTabButton("Sistema", true);
-            btnTabTweaks = CreateTabButton("Tweaks", false);
-            btnTabWindows = CreateTabButton("Windows", false);
-            btnTabResfriamento = CreateTabButton("Resfriamento", false);
-            btnTabFixes = CreateTabButton("Fixes", false);
-            btnTabAuditoria = CreateTabButton("Auditoria", false);
+            Grid searchGrid = new Grid();
+            searchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            searchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            btnTabSistema.Click += (s, e) => SwitchTab(0);
-            btnTabTweaks.Click += (s, e) => SwitchTab(1);
-            btnTabWindows.Click += (s, e) => SwitchTab(2);
-            btnTabResfriamento.Click += (s, e) => SwitchTab(3);
-            btnTabFixes.Click += (s, e) => SwitchTab(4);
-            btnTabAuditoria.Click += (s, e) => SwitchTab(5);
-
-            navStack.Children.Add(btnTabSistema);
-            navStack.Children.Add(btnTabTweaks);
-            navStack.Children.Add(btnTabWindows);
-            navStack.Children.Add(btnTabResfriamento);
-            navStack.Children.Add(btnTabFixes);
-            navStack.Children.Add(btnTabAuditoria);
-            navContainer.Child = navStack;
-            Grid.SetColumn(navContainer, 0);
-            navHeader.Children.Add(navContainer);
-
-            // Right status pill with mini crescent
-            Border sysMetaPill = new Border
+            txtSearchPlaceholder = new TextBlock
             {
-                HorizontalAlignment = HorizontalAlignment.Right,
+                Text = "Buscar tweaks...",
+                FontSize = 12,
+                Foreground = BrTextFaint(),
                 VerticalAlignment = VerticalAlignment.Center,
-                Background = new SolidColorBrush(Color.FromArgb(140, 12, 13, 20)),
-                BorderBrush = BorderLineBrush(),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(14),
-                Padding = new Thickness(14, 6, 14, 6)
+                IsHitTestVisible = false
             };
-            StackPanel sysMeta = new StackPanel
+            txtQuickSearch = new TextBox
             {
-                Orientation = Orientation.Horizontal,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Foreground = BrTextPrimary(),
+                CaretBrush = BrAzure(),
+                FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            Ellipse pulseDot = new Ellipse
+            txtQuickSearch.GotFocus += (s, e) => searchBoxBorder.BorderBrush = BrAzure();
+            txtQuickSearch.LostFocus += (s, e) => searchBoxBorder.BorderBrush = BorderLineBrush();
+            txtQuickSearch.TextChanged += (s, e) =>
+            {
+                bool hasText = !string.IsNullOrEmpty(txtQuickSearch.Text);
+                txtSearchPlaceholder.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
+                txtSearchClearHint.Text = hasText ? "ESC" : "/";
+                ApplySearchFilter(txtQuickSearch.Text);
+            };
+            Grid.SetColumn(txtSearchPlaceholder, 0);
+            Grid.SetColumn(txtQuickSearch, 0);
+            searchGrid.Children.Add(txtSearchPlaceholder);
+            searchGrid.Children.Add(txtQuickSearch);
+
+            Border keycapBadge = new Border
+            {
+                Background = BrSurfaceBento(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 1, 6, 1),
+                VerticalAlignment = VerticalAlignment.Center,
+                Cursor = Cursors.Hand
+            };
+            txtSearchClearHint = new TextBlock
+            {
+                Text = "/",
+                FontSize = 10.5,
+                FontFamily = FontMono,
+                FontWeight = FontWeights.Bold,
+                Foreground = BrTextFaint()
+            };
+            keycapBadge.Child = txtSearchClearHint;
+            keycapBadge.MouseLeftButtonUp += (s, e) =>
+            {
+                if (!string.IsNullOrEmpty(txtQuickSearch.Text)) txtQuickSearch.Text = "";
+                else txtQuickSearch.Focus();
+            };
+            Grid.SetColumn(keycapBadge, 1);
+            searchGrid.Children.Add(keycapBadge);
+            searchBoxBorder.Child = searchGrid;
+            Grid.SetRow(searchBoxBorder, 0);
+            railGrid.Children.Add(searchBoxBorder);
+
+            // 2. Vertical Navigation Pills
+            StackPanel navList = new StackPanel();
+            navList.Children.Add(new TextBlock
+            {
+                Text = "NAVEGAÇÃO",
+                FontSize = 10,
+                FontWeight = FontWeights.Bold,
+                Foreground = BrTextFaint(),
+                Margin = new Thickness(8, 0, 0, 8)
+            });
+
+            navItems.Clear();
+            TextBlock lblDummy;
+            navList.Children.Add(CreateRailNavItem(0, "Sistema", "SYS", true, out lblDummy, out txtBadgeSistema));
+            navList.Children.Add(CreateRailNavItem(1, "Discos SMART", "--", false, out lblDummy, out txtBadgeSmart));
+            navList.Children.Add(CreateRailNavItem(2, "Tweaks", "0/0", false, out txtNavTweaksLabel, out txtBadgeTweaks));
+            navList.Children.Add(CreateRailNavItem(3, "Windows", "0/0", false, out txtNavWindowsLabel, out txtBadgeWindows));
+            navList.Children.Add(CreateRailNavItem(4, "Resfriamento", "0/0", false, out lblDummy, out txtBadgeCooling));
+            navList.Children.Add(CreateRailNavItem(5, "Fixes", "6", false, out lblDummy, out txtBadgeFixes));
+            navList.Children.Add(CreateRailNavItem(6, "Auditoria", "7", false, out lblDummy, out txtBadgeAudit));
+
+            Grid.SetRow(navList, 1);
+            railGrid.Children.Add(navList);
+
+            // 3. Anchored Bottom Mini Card (Restore Point + Watermark)
+            StackPanel railFooter = new StackPanel();
+            Border restoreMiniCard = new Border
+            {
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(12, 10, 12, 10),
+                Margin = new Thickness(0, 8, 0, 10)
+            };
+            StackPanel restoreSp = new StackPanel();
+            StackPanel restoreHead = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+            restoreHead.Children.Add(new Ellipse
             {
                 Width = 6,
                 Height = 6,
-                Fill = Brushes.White,
-                Margin = new Thickness(0, 0, 8, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            pulseDot.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 8, ShadowDepth = 0 };
-            txtSysDevice = new TextBlock
+                Fill = BrOptimal(),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 6, 0)
+            });
+            restoreHead.Children.Add(new TextBlock
             {
-                Text = "PC",
-                FontSize = 11.5,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = Brushes.White
-            };
-            TextBlock dotSep = new TextBlock
+                Text = "COFRE DE SEGURANÇA",
+                FontSize = 9.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = BrTextFaint()
+            });
+            restoreSp.Children.Add(restoreHead);
+            restoreSp.Children.Add(new TextBlock
             {
-                Text = "  •  ",
-                FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(105, 112, 130))
-            };
-            txtSysOs = new TextBlock
-            {
-                Text = "Windows",
-                FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(165, 174, 192))
-            };
-            sysMeta.Children.Add(pulseDot);
-            sysMeta.Children.Add(txtSysDevice);
-            sysMeta.Children.Add(dotSep);
-            sysMeta.Children.Add(txtSysOs);
-            sysMetaPill.Child = sysMeta;
-            Grid.SetColumn(sysMetaPill, 1);
-            navHeader.Children.Add(sysMetaPill);
+                Text = "Crie um ponto antes de otimizar.",
+                FontSize = 11,
+                Foreground = BrTextSecondary(),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 8)
+            });
+            btnQuickRestoreRail = CreateSecondaryButton("Ponto de Restauração");
+            btnQuickRestoreRail.Height = 30;
+            btnQuickRestoreRail.FontSize = 11;
+            btnQuickRestoreRail.HorizontalAlignment = HorizontalAlignment.Stretch;
+            btnQuickRestoreRail.Click += async (s, e) => await CreateWindowsRestorePointAsync(btnQuickRestoreRail);
+            restoreSp.Children.Add(btnQuickRestoreRail);
+            restoreMiniCard.Child = restoreSp;
+            railFooter.Children.Add(restoreMiniCard);
 
-            Grid.SetRow(navHeader, 0);
-            mainLayerGrid.Children.Add(navHeader);
+            TextBlock watermarkText = new TextBlock
+            {
+                Text = "DESENVOLVIDO POR ITALO",
+                FontSize = 9.5,
+                FontFamily = FontMono,
+                FontWeight = FontWeights.Bold,
+                Foreground = BrTextFaint(),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Opacity = 0.72
+            };
+            railFooter.Children.Add(watermarkText);
 
-            // Pages Area
-            Grid contentArea = new Grid { Margin = new Thickness(24, 0, 24, 20) };
-            ScrollViewer scroll = new ScrollViewer
+            Grid.SetRow(railFooter, 2);
+            railGrid.Children.Add(railFooter);
+
+            leftRail.Child = railGrid;
+            Grid.SetColumn(leftRail, 0);
+            mainLayerGrid.Children.Add(leftRail);
+
+            // ==========================================
+            // MAIN CONTENT AREA
+            // ==========================================
+            Grid contentArea = new Grid { Margin = new Thickness(22, 16, 22, 16) };
+            mainScrollViewer = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
             };
 
-            Grid pagesHost = new Grid { Margin = new Thickness(0, 0, 0, 44) };
+            Grid pagesHost = new Grid { Margin = new Thickness(0, 0, 4, 56) };
             tabSistema = BuildSistemaTab();
+            tabSmartDisk = BuildSmartDiskTab();
             tweaksHostGrid = new Grid();
             tabTweaks = tweaksHostGrid;
             windowsHostGrid = new Grid();
@@ -540,6 +960,7 @@ namespace LunarHubApp
             tabFixes = BuildFixesTab();
             tabAuditoria = BuildAuditoriaLabTab();
 
+            tabSmartDisk.Visibility = Visibility.Collapsed;
             tabTweaks.Visibility = Visibility.Collapsed;
             tabWindows.Visibility = Visibility.Collapsed;
             tabResfriamento.Visibility = Visibility.Collapsed;
@@ -547,83 +968,59 @@ namespace LunarHubApp
             tabAuditoria.Visibility = Visibility.Collapsed;
 
             pagesHost.Children.Add(tabSistema);
+            pagesHost.Children.Add(tabSmartDisk);
             pagesHost.Children.Add(tabTweaks);
             pagesHost.Children.Add(tabWindows);
             pagesHost.Children.Add(tabResfriamento);
             pagesHost.Children.Add(tabFixes);
             pagesHost.Children.Add(tabAuditoria);
 
-            scroll.Content = pagesHost;
-            contentArea.Children.Add(scroll);
+            mainScrollViewer.Content = pagesHost;
+            contentArea.Children.Add(mainScrollViewer);
 
-            // Minimal Toast (shifted left of mascot button)
+            // Toast Notification
             toastBorder = new Border
             {
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(8, 0, 0, 8),
-                Padding = new Thickness(16, 10, 16, 10),
+                Margin = new Thickness(4, 0, 0, 4),
+                Padding = new Thickness(14, 9, 14, 9),
                 CornerRadius = new CornerRadius(10),
-                Background = new SolidColorBrush(Color.FromRgb(16, 17, 24)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255)),
+                Background = BrSurfacePanel(),
+                BorderBrush = BrAzureBorder(),
                 BorderThickness = new Thickness(1),
                 Visibility = Visibility.Collapsed
             };
-            toastBorder.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 16, Opacity = 0.9 };
+            toastBorder.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 18, Opacity = 0.85 };
+            StackPanel toastRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            toastRow.Children.Add(new Ellipse
+            {
+                Width = 7,
+                Height = 7,
+                Fill = BrAzure(),
+                Margin = new Thickness(0, 0, 9, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            });
             toastText = new TextBlock
             {
                 Text = "OK",
-                Foreground = Brushes.White,
-                FontSize = 12.5,
+                Foreground = BrTextPrimary(),
+                FontSize = 12,
                 FontWeight = FontWeights.SemiBold
             };
-            toastBorder.Child = toastText;
+            toastRow.Children.Add(toastText);
+            toastBorder.Child = toastRow;
             contentArea.Children.Add(toastBorder);
 
-            // ==========================================
-            // FLOATING MOON MASCOT BUTTON & AI CHAT DRAWER (BOTTOM-RIGHT)
-            // ==========================================
+            // Draggable & Resizable Luna IA Orb + Chat Drawer
             Grid mascotLayer = BuildMoonMascotAndChatLayer();
             contentArea.Children.Add(mascotLayer);
 
-            // Transparent Non-Intrusive Watermark Logo at Bottom-Center ("Desenvolvido por Italo")
-            StackPanel italoWatermark = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 0, -8),
-                IsHitTestVisible = false,
-                Opacity = 0.34
-            };
-            System.Windows.Shapes.Path watermarkCrescent = new System.Windows.Shapes.Path
-            {
-                Data = Geometry.Parse("M 6,0 A 6,6 0 1,0 12,9 A 4.8,4.8 0 1,1 6,0 Z"),
-                Fill = WhiteGrad(),
-                Width = 10,
-                Height = 10,
-                Stretch = Stretch.Uniform,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 6, 0)
-            };
-            TextBlock watermarkText = new TextBlock
-            {
-                Text = "DESENVOLVIDO POR ITALO",
-                FontSize = 10,
-                FontWeight = FontWeights.Bold,
-                Foreground = WhiteGrad(),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            italoWatermark.Children.Add(watermarkCrescent);
-            italoWatermark.Children.Add(watermarkText);
-            contentArea.Children.Add(italoWatermark);
-
-            Grid.SetRow(contentArea, 1);
+            Grid.SetColumn(contentArea, 1);
             mainLayerGrid.Children.Add(contentArea);
 
             bodyHost.Children.Add(mainLayerGrid);
 
-            // Splash + Popup
             splashOverlay = BuildSplashOverlay();
             bodyHost.Children.Add(splashOverlay);
 
@@ -638,245 +1035,259 @@ namespace LunarHubApp
             Content = outer;
         }
 
-        private Canvas BuildNocturnalBackdropCanvas()
+        // Geometric N Prism Vector Mark (Obsidian + Electric Azure)
+        private Canvas BuildNPrismVectorMark(double size)
         {
-            starfieldCanvas = new Canvas
+            Canvas c = new Canvas { Width = size, Height = size };
+            double s = size / 24.0;
+            c.LayoutTransform = new ScaleTransform(s, s);
+
+            // Left vertical prism pillar
+            System.Windows.Shapes.Path leftPillar = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse("M 3,20 L 3,4 L 7.5,4 L 7.5,20 Z"),
+                Fill = BrTextPrimary()
+            };
+            c.Children.Add(leftPillar);
+
+            // Diagonal Electric Azure prism beam
+            System.Windows.Shapes.Path diagBeam = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse("M 3,4 L 7.5,4 L 21,20 L 16.5,20 Z"),
+                Fill = BrAzureGrad()
+            };
+            c.Children.Add(diagBeam);
+
+            // Right vertical prism pillar
+            System.Windows.Shapes.Path rightPillar = new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse("M 16.5,20 L 16.5,4 L 21,4 L 21,20 Z"),
+                Fill = FreezeBrush(220, 224, 232)
+            };
+            c.Children.Add(rightPillar);
+
+            return c;
+        }
+
+        private Canvas BuildMinimalAmbientCanvas()
+        {
+            ambientCanvas = new Canvas
             {
                 IsHitTestVisible = false,
                 ClipToBounds = true
             };
 
-            // 1. Deep Game Nebula Orb 1 (Top-Left Moonlight Indigo-Cyan Fog)
-            nebulaOrb1 = new Ellipse { Width = 780, Height = 460 };
-            RadialGradientBrush neb1 = new RadialGradientBrush();
-            neb1.GradientStops.Add(new GradientStop(Color.FromArgb(44, 120, 165, 255), 0.0));
-            neb1.GradientStops.Add(new GradientStop(Color.FromArgb(18, 85, 115, 220), 0.52));
-            neb1.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0));
-            nebulaOrb1.Fill = neb1;
-            Canvas.SetLeft(nebulaOrb1, -140);
-            Canvas.SetTop(nebulaOrb1, -180);
-            starfieldCanvas.Children.Add(nebulaOrb1);
+            ambientGlowOrb1 = new Ellipse { Width = 540, Height = 360 };
+            RadialGradientBrush g1 = new RadialGradientBrush();
+            g1.GradientStops.Add(new GradientStop(Color.FromArgb(20, 14, 165, 233), 0.0));
+            g1.GradientStops.Add(new GradientStop(Color.FromArgb(6, 0, 144, 255), 0.5));
+            g1.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0));
+            g1.Freeze();
+            ambientGlowOrb1.Fill = g1;
+            Canvas.SetLeft(ambientGlowOrb1, 180);
+            Canvas.SetTop(ambientGlowOrb1, -140);
+            ambientCanvas.Children.Add(ambientGlowOrb1);
 
-            // 2. Deep Game Nebula Orb 2 (Bottom-Right Astral Violet-Silver Glow)
-            nebulaOrb2 = new Ellipse { Width = 820, Height = 520 };
-            RadialGradientBrush neb2 = new RadialGradientBrush();
-            neb2.GradientStops.Add(new GradientStop(Color.FromArgb(38, 165, 140, 255), 0.0));
-            neb2.GradientStops.Add(new GradientStop(Color.FromArgb(14, 110, 130, 220), 0.55));
-            neb2.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0));
-            nebulaOrb2.Fill = neb2;
-            Canvas.SetLeft(nebulaOrb2, 420);
-            Canvas.SetTop(nebulaOrb2, 310);
-            starfieldCanvas.Children.Add(nebulaOrb2);
+            ambientGlowOrb2 = new Ellipse { Width = 520, Height = 360 };
+            RadialGradientBrush g2 = new RadialGradientBrush();
+            g2.GradientStops.Add(new GradientStop(Color.FromArgb(14, 75, 230, 129), 0.0));
+            g2.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0));
+            g2.Freeze();
+            ambientGlowOrb2.Fill = g2;
+            Canvas.SetLeft(ambientGlowOrb2, 620);
+            Canvas.SetTop(ambientGlowOrb2, 460);
+            ambientCanvas.Children.Add(ambientGlowOrb2);
 
-            // 3. Top Lunar Eclipse Corona Halo
-            Ellipse corona = new Ellipse { Width = 680, Height = 320 };
-            RadialGradientBrush coronaBrush = new RadialGradientBrush();
-            coronaBrush.GradientStops.Add(new GradientStop(Color.FromArgb(35, 240, 246, 255), 0.0));
-            coronaBrush.GradientStops.Add(new GradientStop(Color.FromArgb(12, 185, 205, 255), 0.5));
-            coronaBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 1.0));
-            corona.Fill = coronaBrush;
-            Canvas.SetLeft(corona, 200);
-            Canvas.SetTop(corona, -185);
-            starfieldCanvas.Children.Add(corona);
-
-            // 4. Game HUD Astral Orbit Rings in Top-Right
-            Ellipse orbit1 = new Ellipse
-            {
-                Width = 340,
-                Height = 340,
-                Stroke = new SolidColorBrush(Color.FromArgb(15, 210, 225, 255)),
-                StrokeThickness = 1,
-                StrokeDashArray = new DoubleCollection { 4, 6 }
-            };
-            Canvas.SetLeft(orbit1, 790);
-            Canvas.SetTop(orbit1, -120);
-            starfieldCanvas.Children.Add(orbit1);
-
-            Ellipse orbit2 = new Ellipse
-            {
-                Width = 460,
-                Height = 460,
-                Stroke = new SolidColorBrush(Color.FromArgb(9, 200, 215, 255)),
-                StrokeThickness = 1
-            };
-            Canvas.SetLeft(orbit2, 730);
-            Canvas.SetTop(orbit2, -180);
-            starfieldCanvas.Children.Add(orbit2);
-
-            // 5. Distant Game Horizon Mountain Silhouette at bottom
-            System.Windows.Shapes.Path horizonSilhouette = new System.Windows.Shapes.Path
-            {
-                Data = Geometry.Parse("M 0,760 L 0,685 L 140,650 L 290,690 L 470,635 L 650,680 L 830,625 L 990,665 L 1120,640 L 1120,760 Z"),
-                Fill = new LinearGradientBrush(
-                    Color.FromArgb(38, 18, 22, 42),
-                    Color.FromArgb(95, 4, 5, 10),
-                    90)
-            };
-            starfieldCanvas.Children.Add(horizonSilhouette);
-
-            // 6. Geometric Constellation Lines
-            Point[,] constellations = new Point[,]
-            {
-                { new Point(75, 95), new Point(145, 130) },
-                { new Point(145, 130), new Point(210, 88) },
-                { new Point(210, 88), new Point(275, 125) },
-                { new Point(840, 110), new Point(910, 155) },
-                { new Point(910, 155), new Point(975, 118) },
-                { new Point(90, 560), new Point(165, 610) },
-                { new Point(165, 610), new Point(135, 675) }
-            };
-
-            for (int i = 0; i < constellations.GetLength(0); i++)
-            {
-                Line ln = new Line
-                {
-                    X1 = constellations[i, 0].X,
-                    Y1 = constellations[i, 0].Y,
-                    X2 = constellations[i, 1].X,
-                    Y2 = constellations[i, 1].Y,
-                    Stroke = new SolidColorBrush(Color.FromArgb(18, 200, 218, 255)),
-                    StrokeThickness = 1
-                };
-                starfieldCanvas.Children.Add(ln);
-            }
-
-            // 7. Twinkling Night Stars (frozen brush + opacity animation for 120fps zero-GC rendering)
-            SolidColorBrush starBrush = new SolidColorBrush(Color.FromRgb(235, 242, 255));
-            starBrush.Freeze();
-            Random rng = new Random(42);
-            twinklingStars.Clear();
-            for (int i = 0; i < 42; i++)
-            {
-                double sz = (i % 5 == 0) ? 2.6 : ((i % 2 == 0) ? 1.8 : 1.2);
-                Ellipse star = new Ellipse
-                {
-                    Width = sz,
-                    Height = sz,
-                    Fill = starBrush,
-                    Opacity = 0.4,
-                    Tag = rng.NextDouble() * Math.PI * 2.0
-                };
-                Canvas.SetLeft(star, rng.Next(25, 1040));
-                Canvas.SetTop(star, rng.Next(48, 700));
-                starfieldCanvas.Children.Add(star);
-                twinklingStars.Add(star);
-            }
-
-            // 8. Floating Game Soul Embers (60-120fps smooth delta-time particles)
-            SolidColorBrush emberBrush = new SolidColorBrush(Color.FromArgb(130, 210, 228, 255));
-            emberBrush.Freeze();
-            floatingEmbers.Clear();
-            for (int i = 0; i < 16; i++)
-            {
-                double sz = rng.Next(2, 5);
-                Ellipse ember = new Ellipse
-                {
-                    Width = sz,
-                    Height = sz,
-                    Fill = emberBrush,
-                    Opacity = 0.35 + rng.NextDouble() * 0.45,
-                    Tag = new double[] {
-                        rng.Next(40, 1020),             // Base X
-                        rng.Next(80, 720),              // Current Y
-                        14.0 + rng.NextDouble() * 22.0, // Pixels per second upward speed
-                        rng.NextDouble() * Math.PI * 2.0 // Sway phase
-                    }
-                };
-                double[] state = (double[])ember.Tag;
-                Canvas.SetLeft(ember, state[0]);
-                Canvas.SetTop(ember, state[1]);
-                starfieldCanvas.Children.Add(ember);
-                floatingEmbers.Add(ember);
-            }
-
-            return starfieldCanvas;
+            return ambientCanvas;
         }
 
-        private void StartNocturnalStarfieldAnimation()
+        private void StartAmbientRenderLoop()
         {
-            if (starfieldRenderHandler != null) return;
+            if (ambientRenderHandler != null) return;
             renderClock = Stopwatch.StartNew();
             lastRenderSec = 0;
 
-            // VSync-locked 60-120+ FPS native WPF hardware render loop (zero brush allocations)
-            starfieldRenderHandler = (s, e) =>
+            ambientRenderHandler = (s, e) =>
             {
                 if (WindowState == WindowState.Minimized) return;
 
                 double nowSec = renderClock.Elapsed.TotalSeconds;
-                double dt = Math.Min(0.05, Math.Max(0.001, nowSec - lastRenderSec));
+                double dt = nowSec - lastRenderSec;
+                if (dt < 0.004) return;
                 lastRenderSec = nowSec;
 
-                // Twinkle stars smoothly via GPU-accelerated Opacity
-                for (int i = 0; i < twinklingStars.Count; i++)
+                if (ambientGlowOrb1 != null && ambientGlowOrb2 != null)
                 {
-                    Ellipse star = twinklingStars[i];
-                    double phase = (double)star.Tag;
-                    double wave = (Math.Sin(nowSec * 1.9 + phase) + 1.0) * 0.5;
-                    star.Opacity = 0.12 + wave * 0.62;
-                }
-
-                // Float soul embers smoothly at 60-120fps
-                for (int i = 0; i < floatingEmbers.Count; i++)
-                {
-                    Ellipse em = floatingEmbers[i];
-                    double[] st = (double[])em.Tag;
-                    st[1] -= st[2] * dt;
-                    if (st[1] < 40) st[1] = 735;
-                    double xPos = st[0] + Math.Sin(nowSec * 1.1 + st[3]) * 14.0;
-                    Canvas.SetLeft(em, xPos);
-                    Canvas.SetTop(em, st[1]);
-                }
-
-                // Smooth breathing movement for nebula orbs
-                if (nebulaOrb1 != null && nebulaOrb2 != null)
-                {
-                    Canvas.SetLeft(nebulaOrb1, -140 + Math.Sin(nowSec * 0.45) * 30);
-                    Canvas.SetLeft(nebulaOrb2, 420 - Math.Cos(nowSec * 0.40) * 34);
+                    Canvas.SetLeft(ambientGlowOrb1, 180 + Math.Sin(nowSec * 0.35) * 42);
+                    Canvas.SetLeft(ambientGlowOrb2, 620 - Math.Cos(nowSec * 0.30) * 38);
                 }
             };
-            CompositionTarget.Rendering += starfieldRenderHandler;
+            CompositionTarget.Rendering += ambientRenderHandler;
         }
 
+        private Border CreateRailNavItem(int index, string label, string badgeText, bool active, out TextBlock outLabel, out TextBlock outBadge)
+        {
+            Border wrapper = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Margin = new Thickness(0, 2, 0, 2),
+                Background = active ? BrNavActiveBg() : Brushes.Transparent,
+                Cursor = Cursors.Hand
+            };
+
+            if (cachedNavBtnTemplate == null)
+            {
+                string xaml = @"
+            <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>
+                <Border Background='Transparent' Padding='{TemplateBinding Padding}'>
+                    <ContentPresenter HorizontalAlignment='Stretch' VerticalAlignment='Center'/>
+                </Border>
+            </ControlTemplate>";
+                cachedNavBtnTemplate = (ControlTemplate)XamlReader.Parse(xaml);
+            }
+
+            Grid row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            Border accentBar = new Border
+            {
+                Width = 3,
+                Height = 18,
+                CornerRadius = new CornerRadius(1.5),
+                Background = active ? BrAzure() : Brushes.Transparent,
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetColumn(accentBar, 0);
+            row.Children.Add(accentBar);
+
+            TextBlock lbl = new TextBlock
+            {
+                Text = label,
+                FontSize = 12.5,
+                FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium,
+                Foreground = active ? BrTextPrimary() : BrTextSecondary(),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            outLabel = lbl;
+            Grid.SetColumn(lbl, 1);
+            row.Children.Add(lbl);
+
+            Border badge = new Border
+            {
+                Background = active ? BrAzureSubtle() : BrSurfaceWell(),
+                BorderBrush = active ? BrAzureBorder() : BorderLineBrush(),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(6, 2, 6, 2),
+                Margin = new Thickness(6, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            TextBlock bTxt = new TextBlock
+            {
+                Text = badgeText,
+                FontSize = 10,
+                FontFamily = FontMono,
+                FontWeight = FontWeights.Bold,
+                Foreground = active ? BrAzure() : BrTextFaint()
+            };
+            outBadge = bTxt;
+            badge.Child = bTxt;
+            Grid.SetColumn(badge, 2);
+            row.Children.Add(badge);
+
+            Button btn = new Button
+            {
+                Template = cachedNavBtnTemplate,
+                Padding = new Thickness(8, 8, 8, 8),
+                Content = row,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch
+            };
+            btn.Click += (s, e) => SwitchTab(index);
+            btn.MouseEnter += (s, e) =>
+            {
+                if (currentTabIndex != index) wrapper.Background = BrSurfaceBento();
+            };
+            btn.MouseLeave += (s, e) =>
+            {
+                if (currentTabIndex != index) wrapper.Background = Brushes.Transparent;
+            };
+
+            navItems.Add(new NavItemControls
+            {
+                Index = index,
+                Button = btn,
+                AccentBar = accentBar,
+                LabelText = lbl,
+                BadgeBorder = badge,
+                BadgeText = bTxt
+            });
+
+            wrapper.Child = btn;
+            return wrapper;
+        }
+
+        private void UpdateRailNavVisuals(int activeIndex)
+        {
+            for (int i = 0; i < navItems.Count; i++)
+            {
+                NavItemControls item = navItems[i];
+                bool isAct = (item.Index == activeIndex);
+                Border wrapper = item.Button.Parent as Border;
+                if (wrapper != null)
+                    wrapper.Background = isAct ? BrNavActiveBg() : Brushes.Transparent;
+                item.AccentBar.Background = isAct ? BrAzure() : Brushes.Transparent;
+                item.LabelText.Foreground = isAct ? BrTextPrimary() : BrTextSecondary();
+                item.LabelText.FontWeight = isAct ? FontWeights.SemiBold : FontWeights.Medium;
+                item.BadgeBorder.Background = isAct ? BrAzureSubtle() : BrSurfaceWell();
+                item.BadgeBorder.BorderBrush = isAct ? BrAzureBorder() : BorderLineBrush();
+                item.BadgeText.Foreground = isAct ? BrAzure() : BrTextFaint();
+            }
+        }
+
+        // ==========================================
+        // FLOATING LUNA IA ORB & OBSIDIAN CHAT DRAWER
+        // ==========================================
         private Grid BuildMoonMascotAndChatLayer()
         {
             Grid host = new Grid
             {
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 4, 0)
+                Margin = new Thickness(0, 0, 4, 4)
             };
 
-            // Chat Drawer Popup (Above Mascot Button)
             mascotChatPanel = new Border
             {
-                Width = 370,
-                Height = 465,
+                Width = 372,
+                Height = 468,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 0, 68),
+                Margin = new Thickness(0, 0, 0, 64),
                 CornerRadius = new CornerRadius(16),
-                Background = new SolidColorBrush(Color.FromArgb(248, 9, 10, 15)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(115, 235, 242, 255)),
-                BorderThickness = new Thickness(1.2),
+                Background = FreezeBrush(248, 20, 20, 22), // #141416
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1),
                 Visibility = Visibility.Collapsed
             };
-            mascotChatPanel.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 28, ShadowDepth = 4, Opacity = 0.95 };
+            mascotChatPanel.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 28, ShadowDepth = 4, Opacity = 0.9 };
 
             Grid chatGrid = new Grid();
-            chatGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Header
-            chatGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Quick question chips
-            chatGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Messages
-            chatGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Input box
+            chatGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            chatGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            chatGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            chatGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-            // 1. Chat Header with Mini Mascot
             Border chatHeader = new Border
             {
                 CornerRadius = new CornerRadius(16, 16, 0, 0),
-                Background = new SolidColorBrush(Color.FromArgb(180, 16, 18, 28)),
+                Background = BrSurfacePanel(),
                 BorderBrush = BorderLineBrush(),
                 BorderThickness = new Thickness(0, 0, 0, 1),
-                Padding = new Thickness(16, 12, 12, 12)
+                Padding = new Thickness(14, 11, 12, 11)
             };
             DockPanel headDock = new DockPanel();
             StackPanel headLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -885,16 +1296,16 @@ namespace LunarHubApp
             StackPanel headTitles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             headTitles.Children.Add(new TextBlock
             {
-                Text = "LUNA • Assistente IA do seu PC",
+                Text = "LUNA • Assistente IA",
                 FontSize = 13,
                 FontWeight = FontWeights.Bold,
-                Foreground = WhiteGrad()
+                Foreground = BrTextPrimary()
             });
             headTitles.Children.Add(new TextBlock
             {
-                Text = "Conectada em tempo real às peças e sensores",
+                Text = "Conectada em tempo real aos sensores",
                 FontSize = 10.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(140, 148, 168))
+                Foreground = BrTextFaint()
             });
             headLeft.Children.Add(miniMascot);
             headLeft.Children.Add(headTitles);
@@ -910,19 +1321,17 @@ namespace LunarHubApp
             Grid.SetRow(chatHeader, 0);
             chatGrid.Children.Add(chatHeader);
 
-            // 2. Quick Prompt Chips
             WrapPanel chipsRow = new WrapPanel
             {
-                Margin = new Thickness(12, 8, 12, 6)
+                Margin = new Thickness(12, 10, 12, 6)
             };
-            chipsRow.Children.Add(CreateQuickPromptChip("Resumo do meu PC", "Quais são todas as peças do meu PC?"));
-            chipsRow.Children.Add(CreateQuickPromptChip("Saúde do SSD", "Como está a saúde e o espaço do meu SSD?"));
+            chipsRow.Children.Add(CreateQuickPromptChip("Resumo do PC", "Quais são todas as peças do meu PC?"));
+            chipsRow.Children.Add(CreateQuickPromptChip("Saúde S.M.A.R.T.", "Como está a saúde e temperatura do meu SSD?"));
             chipsRow.Children.Add(CreateQuickPromptChip("Tenho gargalo?", "Meu processador e placa de vídeo têm gargalo?"));
             chipsRow.Children.Add(CreateQuickPromptChip("O que ativar?", "Quais tweaks já estão ativos e o que devo ativar?"));
             Grid.SetRow(chipsRow, 1);
             chatGrid.Children.Add(chipsRow);
 
-            // 3. Messages ScrollViewer
             chatScrollViewer = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -934,7 +1343,6 @@ namespace LunarHubApp
             Grid.SetRow(chatScrollViewer, 2);
             chatGrid.Children.Add(chatScrollViewer);
 
-            // 4. Input Bar
             Border inputBar = new Border
             {
                 BorderBrush = BorderLineBrush(),
@@ -947,8 +1355,8 @@ namespace LunarHubApp
 
             Border tbBorder = new Border
             {
-                CornerRadius = new CornerRadius(8),
-                Background = new SolidColorBrush(Color.FromRgb(16, 17, 25)),
+                CornerRadius = new CornerRadius(10),
+                Background = BrSurfaceWell(),
                 BorderBrush = BorderLineBrush(),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(10, 6, 10, 6),
@@ -958,11 +1366,13 @@ namespace LunarHubApp
             {
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
-                Foreground = Brushes.White,
-                CaretBrush = Brushes.White,
-                FontSize = 12.5,
+                Foreground = BrTextPrimary(),
+                CaretBrush = BrAzure(),
+                FontSize = 12.2,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            txtChatInput.GotFocus += (s, e) => tbBorder.BorderBrush = BrAzure();
+            txtChatInput.LostFocus += (s, e) => tbBorder.BorderBrush = BorderLineBrush();
             txtChatInput.KeyDown += (s, e) =>
             {
                 if (e.Key == Key.Enter)
@@ -976,7 +1386,7 @@ namespace LunarHubApp
             inputGrid.Children.Add(tbBorder);
 
             Button btnSend = CreateActionButton("Enviar");
-            btnSend.Width = 68;
+            btnSend.Width = 70;
             btnSend.Height = 32;
             btnSend.Click += (s, e) =>
             {
@@ -993,7 +1403,6 @@ namespace LunarHubApp
             mascotChatPanel.Child = chatGrid;
             host.Children.Add(mascotChatPanel);
 
-            // Circular Draggable & Resizable Moon Mascot Orb Button (Only the Moon Icon!)
             mascotDragTransform = new TranslateTransform(0, 0);
             mascotSizeTransform = new ScaleTransform(1.0, 1.0);
             TransformGroup mascotTransforms = new TransformGroup();
@@ -1007,36 +1416,34 @@ namespace LunarHubApp
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Bottom,
                 CornerRadius = new CornerRadius(24),
-                Background = new SolidColorBrush(Color.FromRgb(12, 13, 21)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(160, 235, 242, 255)),
-                BorderThickness = new Thickness(1.4),
+                Background = BrSurfaceWell(),
+                BorderBrush = BrAzure(),
+                BorderThickness = new Thickness(1.5),
                 Cursor = Cursors.Hand,
                 RenderTransformOrigin = new Point(0.5, 0.5),
                 RenderTransform = mascotTransforms,
-                ToolTip = "Luna IA • Clique para abrir | Arraste para mover para qualquer lugar | Roda do mouse para redimensionar"
+                ToolTip = "Luna IA • Clique para abrir | Arraste para mover | Scroll para redimensionar"
             };
-            mascotOrbButton.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 18, ShadowDepth = 0, Opacity = 0.35 };
+            mascotOrbButton.Effect = new DropShadowEffect { Color = Color.FromRgb(14, 165, 233), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.48 };
 
-            Canvas mascotFace = BuildMoonMascotIconCanvas(40);
+            Canvas mascotFace = BuildMoonMascotIconCanvas(36);
             mascotFace.HorizontalAlignment = HorizontalAlignment.Center;
             mascotFace.VerticalAlignment = VerticalAlignment.Center;
             mascotOrbButton.Child = mascotFace;
 
-            // Also apply the same drag offset to the chat drawer so it follows the moon orb anywhere
             mascotChatPanel.RenderTransform = mascotDragTransform;
 
             mascotOrbButton.MouseEnter += (s, e) =>
             {
-                mascotOrbButton.Background = new SolidColorBrush(Color.FromRgb(20, 22, 34));
-                mascotOrbButton.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 24, ShadowDepth = 0, Opacity = 0.58 };
+                mascotOrbButton.Background = BrSurfaceBento();
+                mascotOrbButton.Effect = new DropShadowEffect { Color = Color.FromRgb(14, 165, 233), BlurRadius = 24, ShadowDepth = 0, Opacity = 0.75 };
             };
             mascotOrbButton.MouseLeave += (s, e) =>
             {
-                mascotOrbButton.Background = new SolidColorBrush(Color.FromRgb(12, 13, 21));
-                mascotOrbButton.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 18, ShadowDepth = 0, Opacity = 0.35 };
+                mascotOrbButton.Background = BrSurfaceWell();
+                mascotOrbButton.Effect = new DropShadowEffect { Color = Color.FromRgb(14, 165, 233), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.48 };
             };
 
-            // Scroll wheel on the Moon Orb resizes it smoothly (from compact 60% up to 145%)
             mascotOrbButton.MouseWheel += (s, e) =>
             {
                 double delta = e.Delta > 0 ? 0.10 : -0.10;
@@ -1046,22 +1453,20 @@ namespace LunarHubApp
                 e.Handled = true;
             };
 
-            // Right-click cycles size presets (Compacto -> Normal -> Grande)
             mascotOrbButton.MouseRightButtonUp += (s, e) =>
             {
                 if (currentMascotScale > 0.85 && currentMascotScale < 1.15)
-                    currentMascotScale = 0.68; // Compacto para não tomar espaço
+                    currentMascotScale = 0.68;
                 else if (currentMascotScale <= 0.85)
-                    currentMascotScale = 1.22; // Grande
+                    currentMascotScale = 1.22;
                 else
-                    currentMascotScale = 1.0;  // Normal
+                    currentMascotScale = 1.0;
 
                 AnimateDouble(mascotSizeTransform, ScaleTransform.ScaleXProperty, currentMascotScale, 150);
                 AnimateDouble(mascotSizeTransform, ScaleTransform.ScaleYProperty, currentMascotScale, 150);
                 e.Handled = true;
             };
 
-            // Left-click drag to move anywhere on screen, or single click to toggle AI Chat
             mascotOrbButton.MouseLeftButtonDown += (s, e) =>
             {
                 isDraggingMascot = true;
@@ -1080,14 +1485,12 @@ namespace LunarHubApp
                 double dy = cur.Y - mascotDragStartMouse.Y;
 
                 if (Math.Abs(dx) > 4 || Math.Abs(dy) > 4)
-                {
                     mascotMovedDuringDrag = true;
-                }
 
                 if (mascotMovedDuringDrag)
                 {
-                    double newX = Math.Max(-(ActualWidth - 110), Math.Min(20, mascotDragStartOffset.X + dx));
-                    double newY = Math.Max(-(ActualHeight - 130), Math.Min(15, mascotDragStartOffset.Y + dy));
+                    double newX = Math.Max(-(ActualWidth - 310), Math.Min(16, mascotDragStartOffset.X + dx));
+                    double newY = Math.Max(-(ActualHeight - 140), Math.Min(12, mascotDragStartOffset.Y + dy));
                     mascotDragTransform.X = newX;
                     mascotDragTransform.Y = newY;
                 }
@@ -1099,10 +1502,7 @@ namespace LunarHubApp
                 {
                     isDraggingMascot = false;
                     mascotOrbButton.ReleaseMouseCapture();
-                    if (!mascotMovedDuringDrag)
-                    {
-                        ToggleMascotChat();
-                    }
+                    if (!mascotMovedDuringDrag) ToggleMascotChat();
                     e.Handled = true;
                 }
             };
@@ -1111,51 +1511,43 @@ namespace LunarHubApp
             return host;
         }
 
-        /// <summary>
-        /// Draws the custom Cute Crescent Moon Mascot with glowing nocturnal eyes and a little star companion.
-        /// </summary>
         private Canvas BuildMoonMascotIconCanvas(double size)
         {
             Canvas c = new Canvas { Width = size, Height = size };
             double scale = size / 36.0;
             c.LayoutTransform = new ScaleTransform(scale, scale);
 
-            // Dark badge circle
             Ellipse bg = new Ellipse
             {
                 Width = 36,
                 Height = 36,
-                Fill = new SolidColorBrush(Color.FromRgb(8, 9, 14)),
-                Stroke = new SolidColorBrush(Color.FromArgb(65, 255, 255, 255)),
+                Fill = BrSurfaceWell(),
+                Stroke = BrAzureBorder(),
                 StrokeThickness = 1
             };
             c.Children.Add(bg);
 
-            // Glowing Crescent Body
             System.Windows.Shapes.Path crescent = new System.Windows.Shapes.Path
             {
                 Data = Geometry.Parse("M 21,5 A 13,13 0 1,0 30,26 A 10.5,10.5 0 1,1 21,5 Z"),
-                Fill = WhiteGrad()
+                Fill = BrAzureGrad()
             };
-            crescent.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.5 };
             c.Children.Add(crescent);
 
-            // Mascot Face Eyes & Smile on the lit crescent curve
-            Ellipse eye1 = new Ellipse { Width = 2.4, Height = 2.8, Fill = new SolidColorBrush(Color.FromRgb(8, 9, 14)) };
+            Ellipse eye1 = new Ellipse { Width = 2.4, Height = 2.8, Fill = BrObsidianCanvas() };
             Canvas.SetLeft(eye1, 10.5);
             Canvas.SetTop(eye1, 15.5);
             c.Children.Add(eye1);
 
-            Ellipse eye2 = new Ellipse { Width = 2.4, Height = 2.8, Fill = new SolidColorBrush(Color.FromRgb(8, 9, 14)) };
+            Ellipse eye2 = new Ellipse { Width = 2.4, Height = 2.8, Fill = BrObsidianCanvas() };
             Canvas.SetLeft(eye2, 15.2);
             Canvas.SetTop(eye2, 16.5);
             c.Children.Add(eye2);
 
-            // Little sparkle star next to the crescent tip
             System.Windows.Shapes.Path star = new System.Windows.Shapes.Path
             {
                 Data = Geometry.Parse("M 26,11 L 27,13.5 L 29.5,14.5 L 27,15.5 L 26,18 L 25,15.5 L 22.5,14.5 L 25,13.5 Z"),
-                Fill = Brushes.White
+                Fill = BrTextPrimary()
             };
             c.Children.Add(star);
 
@@ -1167,7 +1559,7 @@ namespace LunarHubApp
             Border chip = new Border
             {
                 CornerRadius = new CornerRadius(10),
-                Background = new SolidColorBrush(Color.FromArgb(22, 255, 255, 255)),
+                Background = BrSurfaceBento(),
                 BorderBrush = BorderLineBrush(),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(9, 4, 9, 4),
@@ -1178,10 +1570,18 @@ namespace LunarHubApp
             {
                 Text = label,
                 FontSize = 11,
-                Foreground = new SolidColorBrush(Color.FromRgb(210, 218, 236))
+                Foreground = BrTextSecondary()
             };
-            chip.MouseEnter += (s, e) => chip.Background = new SolidColorBrush(Color.FromArgb(45, 255, 255, 255));
-            chip.MouseLeave += (s, e) => chip.Background = new SolidColorBrush(Color.FromArgb(22, 255, 255, 255));
+            chip.MouseEnter += (s, e) =>
+            {
+                chip.Background = BrAzureSubtle();
+                chip.BorderBrush = BrAzureBorder();
+            };
+            chip.MouseLeave += (s, e) =>
+            {
+                chip.Background = BrSurfaceBento();
+                chip.BorderBrush = BorderLineBrush();
+            };
             chip.MouseLeftButtonUp += (s, e) => SendUserChatQuery(fullQuery);
             return chip;
         }
@@ -1203,7 +1603,7 @@ namespace LunarHubApp
             {
                 int activeCount = liveSystemTweakStates.Values.Count(v => v);
                 AddChatMessage(false, string.Format(
-                    "Olá! Eu sou a Luna, a inteligência do seu {0}.\n\nAnalisei suas peças em tempo real:\n• CPU: {1} ({2}% em uso)\n• GPU: {3} ({4:0} GB VRAM)\n• RAM: {5:0.0} GB usados de {6:0} GB\n• Tweaks já ativos no sistema: {7}\n\nPergunte qualquer coisa sobre seu PC, gargalos, temperatura, SSD ou quais tweaks ativar!",
+                    "Olá! Eu sou a Luna, a inteligência do seu {0}.\n\nAnalisei suas peças em tempo real:\n• CPU: {1} ({2}% em uso)\n• GPU: {3} ({4:0} GB VRAM)\n• RAM: {5:0.0} GB usados de {6:0} GB\n• Tweaks já ativos no sistema: {7}\n\nPergunte qualquer coisa sobre seu PC, gargalos, S.M.A.R.T., temperatura ou quais tweaks ativar!",
                     currentSnap.IsNotebook ? "Notebook" : "PC",
                     currentSnap.CpuName, currentSnap.CpuLoad,
                     currentSnap.GpuName, currentSnap.GpuVramGB,
@@ -1219,10 +1619,8 @@ namespace LunarHubApp
                 MaxWidth = 305,
                 HorizontalAlignment = isUser ? HorizontalAlignment.Right : HorizontalAlignment.Left,
                 CornerRadius = isUser ? new CornerRadius(12, 12, 2, 12) : new CornerRadius(12, 12, 12, 2),
-                Background = isUser
-                    ? WhiteGrad()
-                    : new LinearGradientBrush(Color.FromRgb(20, 22, 32), Color.FromRgb(14, 15, 22), 45),
-                BorderBrush = isUser ? Brushes.White : BorderLineBrush(),
+                Background = isUser ? (Brush)BrAzureGrad() : BrSurfaceBento(),
+                BorderBrush = isUser ? BrAzure() : BorderLineBrush(),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(12, 8, 12, 8),
                 Margin = new Thickness(0, 4, 0, 4)
@@ -1232,7 +1630,7 @@ namespace LunarHubApp
             {
                 Text = text,
                 FontSize = 12,
-                Foreground = isUser ? new SolidColorBrush(Color.FromRgb(6, 7, 10)) : new SolidColorBrush(Color.FromRgb(230, 235, 248)),
+                Foreground = isUser ? Brushes.White : BrTextPrimary(),
                 FontWeight = isUser ? FontWeights.SemiBold : FontWeights.Normal,
                 TextWrapping = TextWrapping.Wrap,
                 LineHeight = 17
@@ -1265,7 +1663,7 @@ namespace LunarHubApp
             {
                 string disksInfo = string.Join(", ", currentSnap.Disks.Select(d => string.Format("{0} ({1} {2:0} GB, {3:0} GB livres)", d.Model, d.IsSsd ? "SSD" : "HDD", d.TotalGB, d.FreeGB)));
                 return string.Format(
-                    "Aqui está o diagnóstico completo do seu {0} ({1}):\n• Processador: {2} ({3} núcleos / {4} threads)\n• Placa de Vídeo: {5} ({6:0} GB VRAM @ {7}Hz)\n• Memória RAM: {8:0} GB DDR4 ({9} MHz) — usando {10:0.0} GB agora\n• Armazenamento: {11}\n• Sistema: {12}",
+                    "Aqui está o diagnóstico completo do seu {0} ({1}):\n• Processador: {2} ({3} núcleos / {4} threads)\n• Placa de Vídeo: {5} ({6:0} GB VRAM @ {7}Hz)\n• Memória RAM: {8:0} GB ({9} MHz) — usando {10:0.0} GB agora\n• Armazenamento: {11}\n• Sistema: {12}",
                     currentSnap.IsNotebook ? "Notebook" : "PC Desktop",
                     currentSnap.GetCleanModel(),
                     currentSnap.CpuName, currentSnap.CpuCores, currentSnap.CpuThreads,
@@ -1274,21 +1672,35 @@ namespace LunarHubApp
                     disksInfo, currentSnap.GetWindowsLabel());
             }
 
-            if (lower.Contains("ssd") || lower.Contains("disco") || lower.Contains("hd") || lower.Contains("espaço") || lower.Contains("armazenamento") || lower.Contains("saúde") || lower.Contains("saude"))
+            if (lower.Contains("smart") || lower.Contains("ssd") || lower.Contains("disco") || lower.Contains("hd") || lower.Contains("espaço") || lower.Contains("armazenamento") || lower.Contains("saúde") || lower.Contains("saude"))
             {
+                if (cachedSmartDisks != null && cachedSmartDisks.Count > 0)
+                {
+                    var smartLines = new List<string>();
+                    foreach (var sd in cachedSmartDisks)
+                    {
+                        string hTxt = sd.HealthPercent >= 0 ? (sd.HealthPercent + "% (" + sd.HealthStatus + ")") : sd.HealthStatus;
+                        string tTxt = sd.TemperatureC >= 0 ? (sd.TemperatureC + " °C") : "N/A";
+                        smartLines.Add(string.Format("• {0} ({1}) [{2}]: Saúde {3} · Temp: {4}",
+                            sd.Model, string.IsNullOrEmpty(sd.DriveLetters) ? ("Disco " + sd.Index) : sd.DriveLetters,
+                            sd.MediaType, hTxt, tTxt));
+                    }
+                    return "Leitura S.M.A.R.T. dos discos:\n" + string.Join("\n", smartLines) + "\n\nAbra a aba 'Discos SMART' no menu lateral para ver todos os atributos hexadecimais.";
+                }
+
                 var lines = new List<string>();
                 foreach (var d in currentSnap.Disks)
                 {
                     lines.Add(string.Format("• {0} ({1}): Status {2} — {3:0} GB livres de {4:0} GB ({5}% ocupado).",
-                        d.Model, d.DriveLetter, d.IsHealthy ? "100% Saudável (S.M.A.R.T. OK)" : "Atenção", d.FreeGB, d.TotalGB, d.UsedPct));
+                        d.Model, d.DriveLetter, d.IsHealthy ? "Saudável (OK)" : "Atenção", d.FreeGB, d.TotalGB, d.UsedPct));
                 }
-                return "Saúde física do seu armazenamento:\n" + string.Join("\n", lines) + "\n\nDica: Você pode usar o fix 'Otimizar Blocos do SSD (TRIM)' na aba Fixes para manter a leitura no máximo.";
+                return "Saúde do armazenamento:\n" + string.Join("\n", lines) + "\n\nAbra a aba 'Discos SMART' para leitura completa dos sensores!";
             }
 
             if (lower.Contains("gargalo") || lower.Contains("combinam") || lower.Contains("fps") || lower.Contains("jogo") || lower.Contains("jogos"))
             {
                 return string.Format(
-                    "Sua combinação de {0} ({1}C/{2}T) com a {3} ({4:0} GB VRAM) é muito equilibrada para jogos em {5} a {6}Hz! Não há gargalo severo. Para extrair o máximo de FPS, ative o pacote Avançado na aba Tweaks (que liga o MMCSS, GPU Priority = 8 e Core Unparking).",
+                    "Sua combinação de {0} ({1}C/{2}T) com a {3} ({4:0} GB VRAM) é muito equilibrada para jogos em {5} a {6}Hz! Para extrair o máximo de FPS, ative o pacote Avançado na aba Tweaks (que liga o MMCSS, GPU Priority = 8 e Core Unparking).",
                     currentSnap.CpuName, currentSnap.CpuCores, currentSnap.CpuThreads,
                     currentSnap.GpuName, currentSnap.GpuVramGB, currentSnap.GpuRes, currentSnap.GpuRefresh);
             }
@@ -1296,7 +1708,7 @@ namespace LunarHubApp
             if (lower.Contains("tweak") || lower.Contains("ativar") || lower.Contains("ativo") || lower.Contains("recomenda") || lower.Contains("otimiza"))
             {
                 return string.Format(
-                    "Neste momento você já tem {0} de {1} tweaks ativos no registro do Windows (marcados com o selo 'ATIVO NO SISTEMA').\n\nMinha recomendação:\n1. Na aba '{2}', selecione o pacote 'Avançado' e clique em Ativar.\n2. Na aba '{3}', ative o Debloat de Telemetria, Bing Off e MenuShowDelay 20ms.",
+                    "Neste momento você já tem {0} de {1} tweaks ativos no registro do Windows.\n\nMinha recomendação:\n1. Na aba '{2}', selecione o pacote 'Avançado' e clique em Ativar.\n2. Na aba '{3}', ative o Debloat de Telemetria, Bing Off e MenuShowDelay 20ms.",
                     activeTweaks, Math.Max(1, totalTweaks),
                     currentSnap.IsNotebook ? "Tweaks Notebook" : "Tweaks PC",
                     currentSnap.IsWin11 ? "Windows 11" : "Windows 10");
@@ -1307,7 +1719,7 @@ namespace LunarHubApp
                 return string.Format(
                     "Seu processador é o {0} com {1} núcleos e {2} threads. Agora ele está em {3}% de uso ({4}).",
                     currentSnap.CpuName, currentSnap.CpuCores, currentSnap.CpuThreads, currentSnap.CpuLoad,
-                    currentSnap.CpuLoad < 70 ? "trabalhando frio e com bastante folga" : "com carga alta no momento");
+                    currentSnap.CpuLoad < 70 ? "trabalhando com folga" : "com carga alta no momento");
             }
 
             if (lower.Contains("ram") || lower.Contains("memória") || lower.Contains("memoria"))
@@ -1327,11 +1739,14 @@ namespace LunarHubApp
             }
 
             return string.Format(
-                "Sobre o seu {0} ({1} + {2} + {3:0} GB RAM):\n• Uso atual de CPU: {4}% | Uso de RAM: {5}%\n• Tweaks já ativos no Windows: {6}\n• Discos S.M.A.R.T.: 100% Saudáveis\n\nPode perguntar sobre CPU, GPU, SSD, RAM, gargalo em jogos ou quais tweaks ativar!",
+                "Sobre o seu {0} ({1} + {2} + {3:0} GB RAM):\n• Uso atual de CPU: {4}% | Uso de RAM: {5}%\n• Tweaks já ativos no Windows: {6}\n\nPode perguntar sobre CPU, GPU, SSD/S.M.A.R.T., RAM, gargalo em jogos ou quais tweaks ativar!",
                 currentSnap.GetCleanModel(), currentSnap.CpuName, currentSnap.GpuName,
                 currentSnap.RamTotalGB, currentSnap.CpuLoad, currentSnap.RamPct, activeTweaks);
         }
 
+        // ==========================================
+        // 120 FPS SMOOTH ANIMATIONS & CACHED CONTROLS
+        // ==========================================
         private void AnimateDouble(IAnimatable target, DependencyProperty prop, double toValue, int durationMs)
         {
             var anim = new DoubleAnimation
@@ -1346,15 +1761,15 @@ namespace LunarHubApp
         private void AnimateElementEntrance(UIElement el)
         {
             if (el == null) return;
-            TranslateTransform tt = new TranslateTransform(0, 14);
+            TranslateTransform tt = new TranslateTransform(0, 10);
             el.RenderTransform = tt;
             el.Opacity = 0.0;
 
-            var fade = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(240))
+            var fade = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(200))
             {
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
-            var slide = new DoubleAnimation(14.0, 0.0, TimeSpan.FromMilliseconds(260))
+            var slide = new DoubleAnimation(10.0, 0.0, TimeSpan.FromMilliseconds(200))
             {
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
@@ -1403,7 +1818,7 @@ namespace LunarHubApp
             {
                 Content = contentRow,
                 Padding = new Thickness(14, 7, 14, 7),
-                Margin = new Thickness(3, 2, 3, 2),
+                Margin = new Thickness(0, 0, 6, 0),
                 BorderThickness = new Thickness(1),
                 Cursor = Cursors.Hand,
                 RenderTransformOrigin = new Point(0.5, 0.5),
@@ -1412,13 +1827,13 @@ namespace LunarHubApp
 
             btn.MouseEnter += (s, e) =>
             {
-                AnimateDouble(st, ScaleTransform.ScaleXProperty, 1.04, 140);
-                AnimateDouble(st, ScaleTransform.ScaleYProperty, 1.04, 140);
+                AnimateDouble(st, ScaleTransform.ScaleXProperty, 1.02, 130);
+                AnimateDouble(st, ScaleTransform.ScaleYProperty, 1.02, 130);
             };
             btn.MouseLeave += (s, e) =>
             {
-                AnimateDouble(st, ScaleTransform.ScaleXProperty, 1.0, 140);
-                AnimateDouble(st, ScaleTransform.ScaleYProperty, 1.0, 140);
+                AnimateDouble(st, ScaleTransform.ScaleXProperty, 1.0, 130);
+                AnimateDouble(st, ScaleTransform.ScaleYProperty, 1.0, 130);
             };
 
             ApplyPresetButtonVisual(btn, active);
@@ -1432,7 +1847,7 @@ namespace LunarHubApp
             {
                 string xaml = @"
             <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>
-                <Border CornerRadius='9' Background='{TemplateBinding Background}'
+                <Border CornerRadius='10' Background='{TemplateBinding Background}'
                         BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'
                         Padding='{TemplateBinding Padding}'>
                     <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
@@ -1442,21 +1857,17 @@ namespace LunarHubApp
             }
             btn.Template = cachedPresetBtnTemplate;
 
-            Brush fgBrush = active
-                ? new SolidColorBrush(Color.FromRgb(6, 7, 12))
-                : new SolidColorBrush(Color.FromRgb(170, 180, 204));
+            Brush fgBrush = active ? (Brush)BrTextPrimary() : BrTextSecondary();
 
             if (active)
             {
-                btn.Background = WhiteGrad();
-                btn.BorderBrush = Brushes.White;
-                btn.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.35 };
+                btn.Background = BrNavActiveBg();
+                btn.BorderBrush = BrAzure();
             }
             else
             {
-                btn.Background = new SolidColorBrush(Color.FromArgb(22, 255, 255, 255));
-                btn.BorderBrush = new SolidColorBrush(Color.FromArgb(38, 255, 255, 255));
-                btn.Effect = null;
+                btn.Background = BrSurfaceWell();
+                btn.BorderBrush = BorderLineBrush();
             }
 
             StackPanel row = btn.Content as StackPanel;
@@ -1468,43 +1879,53 @@ namespace LunarHubApp
                 if (path != null)
                 {
                     bool isStroke = (path.Tag as string) == "stroke";
+                    Brush iconFg = active ? (Brush)BrAzure() : BrTextSecondary();
                     if (isStroke)
                     {
-                        path.Stroke = fgBrush;
+                        path.Stroke = iconFg;
                         path.Fill = Brushes.Transparent;
                     }
                     else
                     {
-                        path.Fill = fgBrush;
+                        path.Fill = iconFg;
                     }
                 }
             }
         }
 
+        // Double-Nested Bento Card (Outer #161618 + 1px #2A2A2D + 0.5px top specular rim)
         private Border CreateCard()
         {
-            TranslateTransform lift = new TranslateTransform(0, 0);
             Border card = new Border
             {
-                Background = CardSurfaceGrad(),
-                BorderBrush = BorderLineBrush(),
+                Background = BrSurfacePanel(),
+                BorderBrush = BrBentoRimBorder(),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(16),
                 Padding = new Thickness(16),
-                Margin = new Thickness(6),
-                RenderTransform = lift
+                Margin = new Thickness(6)
             };
             card.MouseEnter += (s, e) =>
             {
-                card.BorderBrush = new SolidColorBrush(Color.FromArgb(90, 225, 236, 255));
-                AnimateDouble(lift, TranslateTransform.YProperty, -2.0, 160);
+                card.Background = BrSurfaceBento();
             };
             card.MouseLeave += (s, e) =>
             {
-                card.BorderBrush = BorderLineBrush();
-                AnimateDouble(lift, TranslateTransform.YProperty, 0.0, 180);
+                card.Background = BrSurfacePanel();
             };
             return card;
+        }
+
+        private Border CreateInnerWell(double radius)
+        {
+            return new Border
+            {
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(radius),
+                Padding = new Thickness(12, 10, 12, 10)
+            };
         }
 
         private TextBlock CreateLabel(string text)
@@ -1512,9 +1933,9 @@ namespace LunarHubApp
             return new TextBlock
             {
                 Text = text,
-                FontSize = 10.5,
+                FontSize = 10,
                 FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Color.FromRgb(125, 134, 154))
+                Foreground = BrTextFaint()
             };
         }
 
@@ -1523,9 +1944,9 @@ namespace LunarHubApp
             return new TextBlock
             {
                 Text = text,
-                FontSize = 15,
+                FontSize = 14.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = WhiteGrad(),
+                Foreground = BrTextPrimary(),
                 Margin = new Thickness(0, 4, 0, 2),
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -1537,26 +1958,29 @@ namespace LunarHubApp
             metricTxt = new TextBlock
             {
                 Text = "0%",
-                FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(165, 172, 188)),
+                FontSize = 11.2,
+                FontFamily = FontMono,
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 0, 0, 6)
             };
             sp.Children.Add(metricTxt);
 
             Border track = new Border
             {
-                Height = 5,
-                CornerRadius = new CornerRadius(2.5),
-                Background = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
+                Height = 6,
+                CornerRadius = new CornerRadius(3),
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Stretch
             };
             fillBar = new Border
             {
-                Height = 5,
-                CornerRadius = new CornerRadius(2.5),
+                Height = 4,
+                CornerRadius = new CornerRadius(2),
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Width = 20,
-                Background = Brushes.White
+                Width = 18,
+                Background = BrOptimal()
             };
             track.Child = fillBar;
             sp.Children.Add(track);
@@ -1575,22 +1999,31 @@ namespace LunarHubApp
             Border statusBadge = new Border
             {
                 HorizontalAlignment = HorizontalAlignment.Left,
-                CornerRadius = new CornerRadius(5),
-                Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(45, 255, 255, 255)),
+                CornerRadius = new CornerRadius(6),
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(7, 2, 7, 2),
-                Margin = new Thickness(0, 0, 0, 6)
+                Padding = new Thickness(8, 2, 8, 2),
+                Margin = new Thickness(0, 0, 0, 8)
             };
             TextBlock statusTxt = new TextBlock
             {
                 Text = "VERIFICANDO",
                 FontSize = 9.5,
+                FontFamily = FontMono,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White
+                Foreground = BrTextSecondary()
             };
             statusBadge.Child = statusTxt;
-            fixViews[fixId] = new FixItemView { Id = fixId, BadgeBorder = statusBadge, BadgeText = statusTxt };
+            fixViews[fixId] = new FixItemView
+            {
+                Id = fixId,
+                Title = title,
+                Subtitle = subtitle,
+                CardBorder = card,
+                BadgeBorder = statusBadge,
+                BadgeText = statusTxt
+            };
 
             left.Children.Add(statusBadge);
             left.Children.Add(new TextBlock
@@ -1598,14 +2031,14 @@ namespace LunarHubApp
                 Text = title,
                 FontSize = 13.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
+                Foreground = BrTextPrimary(),
                 TextWrapping = TextWrapping.Wrap
             });
             left.Children.Add(new TextBlock
             {
                 Text = subtitle,
-                FontSize = 11.8,
-                Foreground = new SolidColorBrush(Color.FromRgb(145, 152, 172)),
+                FontSize = 11.5,
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 4, 0, 0),
                 TextWrapping = TextWrapping.Wrap
             });
@@ -1626,84 +2059,118 @@ namespace LunarHubApp
 
         private Button CreateWindowButton(string content, bool isClose)
         {
+            if (cachedWindowBtnTemplate == null)
+            {
+                string xaml = @"
+            <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>
+                <Border CornerRadius='10' Background='{TemplateBinding Background}'
+                        BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'>
+                    <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+                </Border>
+            </ControlTemplate>";
+                cachedWindowBtnTemplate = (ControlTemplate)XamlReader.Parse(xaml);
+            }
+
             Button btn = new Button
             {
+                Template = cachedWindowBtnTemplate,
                 Content = content,
                 Width = 32,
-                Height = 26,
-                Margin = new Thickness(2, 0, 0, 0),
-                Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Foreground = new SolidColorBrush(Color.FromRgb(165, 170, 185)),
+                Height = 32,
+                Margin = new Thickness(4, 0, 0, 0),
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1),
+                Foreground = BrTextSecondary(),
                 FontSize = 11.5,
                 Cursor = Cursors.Hand
             };
             btn.MouseEnter += (s, e) =>
             {
-                btn.Background = isClose
-                    ? new SolidColorBrush(Color.FromArgb(190, 210, 45, 65))
-                    : new SolidColorBrush(Color.FromArgb(35, 255, 255, 255));
-                btn.Foreground = Brushes.White;
+                btn.Background = isClose ? BrCriticalTrack() : BrSurfaceBento();
+                btn.BorderBrush = isClose ? BrCritical() : BrAzureBorder();
+                btn.Foreground = isClose ? BrCritical() : BrTextPrimary();
             };
             btn.MouseLeave += (s, e) =>
             {
-                btn.Background = Brushes.Transparent;
-                btn.Foreground = new SolidColorBrush(Color.FromRgb(165, 170, 185));
+                btn.Background = BrSurfaceWell();
+                btn.BorderBrush = BorderLineBrush();
+                btn.Foreground = BrTextSecondary();
             };
             return btn;
         }
 
         private Button CreateTabButton(string title, bool active)
         {
-            Button btn = new Button
-            {
-                Content = title,
-                Padding = new Thickness(14, 6, 14, 6),
-                Margin = new Thickness(2),
-                BorderThickness = new Thickness(0),
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Cursor = Cursors.Hand
-            };
-            ApplyPillVisual(btn, active);
-            return btn;
+            if (active) return CreateActionButton(title);
+            return CreateSecondaryButton(title);
         }
 
-        private void ApplyPillVisual(Button btn, bool active)
+        private Button CreateSecondaryButton(string title)
         {
-            if (cachedPillBtnTemplate == null)
+            if (cachedSecondaryBtnTemplate == null)
             {
                 string xaml = @"
             <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>
-                <Border CornerRadius='7' Background='{TemplateBinding Background}' Padding='{TemplateBinding Padding}'>
+                <Border CornerRadius='10' Background='{TemplateBinding Background}'
+                        BorderBrush='{TemplateBinding BorderBrush}' BorderThickness='{TemplateBinding BorderThickness}'
+                        Padding='{TemplateBinding Padding}'>
                     <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
                 </Border>
             </ControlTemplate>";
-                cachedPillBtnTemplate = (ControlTemplate)XamlReader.Parse(xaml);
+                cachedSecondaryBtnTemplate = (ControlTemplate)XamlReader.Parse(xaml);
             }
-            btn.Template = cachedPillBtnTemplate;
 
-            if (active)
+            Button btn = new Button
             {
-                btn.Background = WhiteGrad();
-                btn.Foreground = new SolidColorBrush(Color.FromRgb(5, 5, 8));
-            }
-            else
+                Template = cachedSecondaryBtnTemplate,
+                Content = title,
+                Padding = new Thickness(13, 6, 13, 6),
+                Margin = new Thickness(2),
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1),
+                Foreground = BrTextSecondary(),
+                FontSize = 11.8,
+                FontWeight = FontWeights.SemiBold,
+                Cursor = Cursors.Hand
+            };
+            btn.MouseEnter += (s, e) =>
             {
-                btn.Background = Brushes.Transparent;
-                btn.Foreground = new SolidColorBrush(Color.FromRgb(145, 152, 168));
-            }
+                btn.Background = BrSurfaceBento();
+                btn.BorderBrush = BrAzureBorder();
+                btn.Foreground = BrTextPrimary();
+            };
+            btn.MouseLeave += (s, e) =>
+            {
+                btn.Background = BrSurfaceWell();
+                btn.BorderBrush = BorderLineBrush();
+                btn.Foreground = BrTextSecondary();
+            };
+            return btn;
         }
 
         private Button CreateActionButton(string text)
         {
+            if (cachedActionBtnTemplate == null)
+            {
+                string xaml = @"
+            <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>
+                <Border CornerRadius='10' Background='{TemplateBinding Background}' Padding='13,5'>
+                    <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+                </Border>
+            </ControlTemplate>";
+                cachedActionBtnTemplate = (ControlTemplate)XamlReader.Parse(xaml);
+            }
+
             ScaleTransform st = new ScaleTransform(1.0, 1.0);
             Button btn = new Button
             {
+                Template = cachedActionBtnTemplate,
                 Content = text,
                 Height = 36,
-                Background = WhiteGrad(),
-                Foreground = new SolidColorBrush(Color.FromRgb(5, 5, 8)),
+                Background = BrAzureGrad(),
+                Foreground = Brushes.White,
                 FontWeight = FontWeights.Bold,
                 FontSize = 12,
                 Cursor = Cursors.Hand,
@@ -1711,24 +2178,15 @@ namespace LunarHubApp
                 RenderTransformOrigin = new Point(0.5, 0.5),
                 RenderTransform = st
             };
-            if (cachedActionBtnTemplate == null)
-            {
-                string xaml = @"
-            <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'>
-                <Border CornerRadius='8' Background='{TemplateBinding Background}' Padding='12,5'>
-                    <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
-                </Border>
-            </ControlTemplate>";
-                cachedActionBtnTemplate = (ControlTemplate)XamlReader.Parse(xaml);
-            }
-            btn.Template = cachedActionBtnTemplate;
             btn.MouseEnter += (s, e) =>
             {
-                AnimateDouble(st, ScaleTransform.ScaleXProperty, 1.03, 130);
-                AnimateDouble(st, ScaleTransform.ScaleYProperty, 1.03, 130);
+                btn.Background = BrAzureHover();
+                AnimateDouble(st, ScaleTransform.ScaleXProperty, 1.02, 130);
+                AnimateDouble(st, ScaleTransform.ScaleYProperty, 1.02, 130);
             };
             btn.MouseLeave += (s, e) =>
             {
+                btn.Background = BrAzureGrad();
                 AnimateDouble(st, ScaleTransform.ScaleXProperty, 1.0, 130);
                 AnimateDouble(st, ScaleTransform.ScaleYProperty, 1.0, 130);
             };
@@ -1737,31 +2195,35 @@ namespace LunarHubApp
 
         private void SwitchTab(int index)
         {
+            currentTabIndex = index;
             tabSistema.Visibility = (index == 0) ? Visibility.Visible : Visibility.Collapsed;
-            tabTweaks.Visibility = (index == 1) ? Visibility.Visible : Visibility.Collapsed;
-            tabWindows.Visibility = (index == 2) ? Visibility.Visible : Visibility.Collapsed;
-            tabResfriamento.Visibility = (index == 3) ? Visibility.Visible : Visibility.Collapsed;
-            tabFixes.Visibility = (index == 4) ? Visibility.Visible : Visibility.Collapsed;
-            tabAuditoria.Visibility = (index == 5) ? Visibility.Visible : Visibility.Collapsed;
+            tabSmartDisk.Visibility = (index == 1) ? Visibility.Visible : Visibility.Collapsed;
+            tabTweaks.Visibility = (index == 2) ? Visibility.Visible : Visibility.Collapsed;
+            tabWindows.Visibility = (index == 3) ? Visibility.Visible : Visibility.Collapsed;
+            tabResfriamento.Visibility = (index == 4) ? Visibility.Visible : Visibility.Collapsed;
+            tabFixes.Visibility = (index == 5) ? Visibility.Visible : Visibility.Collapsed;
+            tabAuditoria.Visibility = (index == 6) ? Visibility.Visible : Visibility.Collapsed;
 
-            ApplyPillVisual(btnTabSistema, index == 0);
-            ApplyPillVisual(btnTabTweaks, index == 1);
-            ApplyPillVisual(btnTabWindows, index == 2);
-            ApplyPillVisual(btnTabResfriamento, index == 3);
-            ApplyPillVisual(btnTabFixes, index == 4);
-            ApplyPillVisual(btnTabAuditoria, index == 5);
+            UpdateRailNavVisuals(index);
+
+            if (mainScrollViewer != null) mainScrollViewer.ScrollToTop();
 
             UIElement activeTab = (index == 0) ? (UIElement)tabSistema
-                                : (index == 1) ? (UIElement)tabTweaks
-                                : (index == 2) ? (UIElement)tabWindows
-                                : (index == 3) ? (UIElement)tabResfriamento
-                                : (index == 4) ? (UIElement)tabFixes
+                                : (index == 1) ? (UIElement)tabSmartDisk
+                                : (index == 2) ? (UIElement)tabTweaks
+                                : (index == 3) ? (UIElement)tabWindows
+                                : (index == 4) ? (UIElement)tabResfriamento
+                                : (index == 5) ? (UIElement)tabFixes
                                 : (UIElement)tabAuditoria;
             AnimateElementEntrance(activeTab);
 
-            if (index == 5)
+            if (index == 1 && !smartDisksLoadedOnce)
             {
-                var _ = RefreshAllAuditLabModulesAsync();
+                var _smartTask = RefreshSmartDisksAsync(false);
+            }
+            else if (index == 6)
+            {
+                var _auditTask = RefreshAllAuditLabModulesAsync();
             }
         }
 

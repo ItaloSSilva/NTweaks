@@ -32,14 +32,14 @@ namespace LunarHubApp
             {
                 Text = "Compare a resposta do sistema, programas ativos, memória em uso e latência da internet.",
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(145, 154, 175)),
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 2, 0, 0)
             });
             DockPanel.SetDock(benchTitles, Dock.Left);
             benchHead.Children.Add(benchTitles);
 
             StackPanel benchBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Button btnCaptureBefore = CreateTabButton("Salvar Referência", false);
+            Button btnCaptureBefore = CreateSecondaryButton("Salvar Referência");
             btnCaptureBefore.Click += async (s, e) => await RunBenchmarkSnapshotAsync(true);
             Button btnMeasureNow = CreateActionButton("Atualizar Medição");
             btnMeasureNow.Width = 155;
@@ -62,8 +62,9 @@ namespace LunarHubApp
             txtBenchVerdict = new TextBlock
             {
                 Text = "Pronto para comparar o estado atual do sistema com a linha de referência.",
-                FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(195, 204, 224))
+                FontSize = 11.5,
+                FontFamily = FontMono,
+                Foreground = BrTextSecondary()
             };
             benchSp.Children.Add(txtBenchVerdict);
             benchCard.Child = benchSp;
@@ -83,7 +84,7 @@ namespace LunarHubApp
             dnsHead.Children.Add(dnsTtl);
 
             StackPanel dnsAct = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Button btnTestDns = CreateTabButton("Testar", false);
+            Button btnTestDns = CreateSecondaryButton("Testar");
             btnTestDns.Click += async (s, e) => await RunDnsBenchmarkAsync();
             Button btnApplyDns = CreateActionButton("Aplicar Melhor");
             btnApplyDns.Width = 126;
@@ -99,14 +100,17 @@ namespace LunarHubApp
             txtCurrentDnsAudit = new TextBlock
             {
                 Text = "Testando o servidor de rota mais rápido para a sua conexão...",
-                FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(155, 165, 188)),
+                FontSize = 11.2,
+                FontFamily = FontMono,
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 0, 0, 10),
                 TextWrapping = TextWrapping.Wrap
             };
             dnsSp.Children.Add(txtCurrentDnsAudit);
+            Border dnsWell = CreateInnerWell(12);
             dnsBenchmarkPanel = new StackPanel();
-            dnsSp.Children.Add(dnsBenchmarkPanel);
+            dnsWell.Child = dnsBenchmarkPanel;
+            dnsSp.Children.Add(dnsWell);
             dnsCard.Child = dnsSp;
             row23.Children.Add(dnsCard);
 
@@ -133,13 +137,15 @@ namespace LunarHubApp
             {
                 Text = "Mostra os 5 aplicativos que mais consomem memória agora e libera RAM ociosa com segurança.",
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(155, 165, 188)),
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 0, 0, 10),
                 TextWrapping = TextWrapping.Wrap
             };
             hogSp.Children.Add(txtRamCleanAudit);
+            Border hogWell = CreateInnerWell(12);
             ramHogsPanel = new StackPanel();
-            hogSp.Children.Add(ramHogsPanel);
+            hogWell.Child = ramHogsPanel;
+            hogSp.Children.Add(hogWell);
             hogCard.Child = hogSp;
             row23.Children.Add(hogCard);
 
@@ -148,7 +154,7 @@ namespace LunarHubApp
             // Row 3: Modo Foco/Jogo + Inicialização
             UniformGrid row45 = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 0) };
 
-            // 4. Modo Desempenho Temporário (Pausar Serviços)
+            // 4. Modo Overdrive
             Border ovCard = CreateCard();
             StackPanel ovSp = new StackPanel();
             DockPanel ovHead = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -171,12 +177,14 @@ namespace LunarHubApp
             {
                 Text = "Pausa temporariamente tarefas de segundo plano durante jogos e restaura tudo ao desativar.",
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(155, 165, 188)),
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 0, 0, 10),
                 TextWrapping = TextWrapping.Wrap
             });
+            Border ovWell = CreateInnerWell(12);
             overdriveServicesPanel = new StackPanel();
-            ovSp.Children.Add(overdriveServicesPanel);
+            ovWell.Child = overdriveServicesPanel;
+            ovSp.Children.Add(ovWell);
             ovCard.Child = ovSp;
             row45.Children.Add(ovCard);
 
@@ -190,7 +198,7 @@ namespace LunarHubApp
             DockPanel.SetDock(stTtl, Dock.Left);
             stHead.Children.Add(stTtl);
 
-            Button btnRefreshStartup = CreateTabButton("Atualizar", false);
+            Button btnRefreshStartup = CreateSecondaryButton("Atualizar");
             btnRefreshStartup.HorizontalAlignment = HorizontalAlignment.Right;
             btnRefreshStartup.Click += async (s, e) => await RefreshStartupAuditorAsync();
             DockPanel.SetDock(btnRefreshStartup, Dock.Right);
@@ -201,13 +209,15 @@ namespace LunarHubApp
             {
                 Text = "Desmarque aplicativos que não precisam abrir automaticamente quando o Windows inicia.",
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(155, 165, 188)),
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 0, 0, 10),
                 TextWrapping = TextWrapping.Wrap
             };
             stSp.Children.Add(txtStartupAudit);
+            Border stWell = CreateInnerWell(12);
             startupItemsPanel = new StackPanel();
-            stSp.Children.Add(startupItemsPanel);
+            stWell.Child = startupItemsPanel;
+            stSp.Children.Add(stWell);
             stCard.Child = stSp;
             row45.Children.Add(stCard);
 
@@ -223,14 +233,16 @@ namespace LunarHubApp
             ssdSp.Children.Add(CreateValueTitle("Diagnóstico de SSD e Discos"));
             ssdSp.Children.Add(new TextBlock
             {
-                Text = "Verifica se a manutenção automática do SSD está ativa e se há falhas de leitura ou escrita.",
+                Text = "Verifica se a manutenção automática do SSD (TRIM) está ativa e o status rápido dos volumes.",
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(155, 165, 188)),
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 2, 0, 10),
                 TextWrapping = TextWrapping.Wrap
             });
+            Border ssdWell = CreateInnerWell(12);
             ssdDeepAuditPanel = new StackPanel();
-            ssdSp.Children.Add(ssdDeepAuditPanel);
+            ssdWell.Child = ssdDeepAuditPanel;
+            ssdSp.Children.Add(ssdWell);
             ssdCard.Child = ssdSp;
             row67.Children.Add(ssdCard);
 
@@ -257,12 +269,14 @@ namespace LunarHubApp
             {
                 Text = "Garante que todos os pacotes exigidos por jogos e programas estejam instalados sem erros de DLL.",
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(155, 165, 188)),
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 0, 0, 10),
                 TextWrapping = TextWrapping.Wrap
             });
+            Border rtWell = CreateInnerWell(12);
             runtimesAuditPanel = new StackPanel();
-            rtSp.Children.Add(runtimesAuditPanel);
+            rtWell.Child = runtimesAuditPanel;
+            rtSp.Children.Add(rtWell);
             rtCard.Child = rtSp;
             row67.Children.Add(rtCard);
 
@@ -273,31 +287,26 @@ namespace LunarHubApp
 
         private Border CreateBenchmarkMetricBox(string label, out TextBlock beforeTxt, out TextBlock nowTxt)
         {
-            Border b = new Border
-            {
-                CornerRadius = new CornerRadius(9),
-                Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
-                BorderBrush = BorderLineBrush(),
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(12, 9, 12, 9),
-                Margin = new Thickness(4, 0, 4, 0)
-            };
+            Border b = CreateInnerWell(12);
+            b.Padding = new Thickness(12, 10, 12, 10);
+            b.Margin = new Thickness(4, 0, 4, 0);
             StackPanel sp = new StackPanel();
             sp.Children.Add(CreateLabel(label));
             nowTxt = new TextBlock
             {
                 Text = "...",
                 FontSize = 16,
-                FontWeight = FontWeights.ExtraBold,
-                Foreground = WhiteGrad(),
+                FontFamily = FontMono,
+                FontWeight = FontWeights.Bold,
+                Foreground = BrTextPrimary(),
                 Margin = new Thickness(0, 4, 0, 2)
             };
             beforeTxt = new TextBlock
             {
                 Text = "Antes: ...",
-                FontSize = 11,
-                FontFamily = new FontFamily("Consolas"),
-                Foreground = new SolidColorBrush(Color.FromRgb(145, 154, 175))
+                FontSize = 10.8,
+                FontFamily = FontMono,
+                Foreground = BrTextFaint()
             };
             sp.Children.Add(nowTxt);
             sp.Children.Add(beforeTxt);
@@ -305,22 +314,19 @@ namespace LunarHubApp
             return b;
         }
 
-        // ==========================================
-        // EXECUTION LOGIC FOR ALL 8 AUDIT LAB MODULES
-        // ==========================================
         private async Task RefreshAllAuditLabModulesAsync()
         {
             if (isRefreshingAuditLab) return;
             isRefreshingAuditLab = true;
             try
             {
-            await RunBenchmarkSnapshotAsync(savedBeforeProcs == 0);
-            await RefreshTopRamHogsAsync();
-            await RefreshOverdriveServicesStatusAsync();
-            await RefreshStartupAuditorAsync();
-            await RefreshSsdDeepTelemetryAsync();
-            await RefreshGamingRuntimesAuditAsync();
-            RefreshBackupVaultStatus();
+                await RunBenchmarkSnapshotAsync(savedBeforeProcs == 0);
+                await RefreshTopRamHogsAsync();
+                await RefreshOverdriveServicesStatusAsync();
+                await RefreshStartupAuditorAsync();
+                await RefreshSsdDeepTelemetryAsync();
+                await RefreshGamingRuntimesAuditAsync();
+                RefreshBackupVaultStatus();
                 if (dnsBenchmarkPanel.Children.Count == 0)
                 {
                     await RunDnsBenchmarkAsync();
@@ -336,7 +342,9 @@ namespace LunarHubApp
             var data = await Task.Run(() =>
             {
                 double timerMs = GetLiveKernelTimerResolutionMs();
-                Process[] allProcs = Process.GetProcesses(); int procs = allProcs.Length; for (int pi = 0; pi < allProcs.Length; pi++) { allProcs[pi].Dispose(); }
+                Process[] allProcs = Process.GetProcesses();
+                int procs = allProcs.Length;
+                for (int pi = 0; pi < allProcs.Length; pi++) { allProcs[pi].Dispose(); }
                 double ramUsed = currentSnap != null ? currentSnap.RamUsedGB : 6.5;
                 long ping = GetLivePingToCloudflareMs();
                 return Tuple.Create(timerMs, procs, ramUsed, ping);
@@ -367,7 +375,7 @@ namespace LunarHubApp
             double ramDiffMB = (savedBeforeRamGB - data.Item3) * 1024.0;
 
             txtBenchVerdict.Text = string.Format(
-                "Resumo: Tempo de resposta {0} ({1:0.00} ms)  •  {2}  •  Memória liberada: {3:0} MB",
+                "Resumo: Tempo de resposta {0} ({1:0.00} ms)  ·  {2}  ·  Memória liberada: {3:0} MB",
                 timerGain > 0.5 ? ("melhorado em -" + timerGain.ToString("0.00") + " ms") : "estável",
                 data.Item1,
                 procDiff > 0 ? (procDiff + " processos encerrados") : (data.Item2 + " processos em execução"),
@@ -378,7 +386,7 @@ namespace LunarHubApp
         private async Task RunDnsBenchmarkAsync()
         {
             dnsBenchmarkPanel.Children.Clear();
-            dnsBenchmarkPanel.Children.Add(new TextBlock { Text = "Testando latência ICMP em tempo real...", FontSize = 11.5, Foreground = Brushes.White });
+            dnsBenchmarkPanel.Children.Add(new TextBlock { Text = "Testando latência ICMP em tempo real...", FontSize = 11.5, Foreground = BrTextSecondary() });
 
             var dnsServers = new[]
             {
@@ -439,7 +447,7 @@ namespace LunarHubApp
                 fastestDnsIp2 = ordered[0].Item3;
             }
 
-            txtCurrentDnsAudit.Text = string.Format("DNS Ativo na Placa: [{0}]  •  Mais rápido agora: {1} ({2} ms)",
+            txtCurrentDnsAudit.Text = string.Format("DNS Ativo: [{0}]  ·  Mais rápido: {1} ({2} ms)",
                 activeDnsInNic, fastestDnsName, ordered[0].Item4);
 
             dnsBenchmarkPanel.Children.Clear();
@@ -456,7 +464,7 @@ namespace LunarHubApp
                     Text = (isWinner ? "★ " : "• ") + r.Item1 + " (" + r.Item2 + ")",
                     FontSize = 11.2,
                     FontWeight = isWinner ? FontWeights.Bold : FontWeights.Normal,
-                    Foreground = isWinner ? Brushes.White : new SolidColorBrush(Color.FromRgb(170, 178, 198))
+                    Foreground = isWinner ? BrTextPrimary() : BrTextSecondary()
                 };
                 Grid.SetColumn(lbl, 0);
                 row.Children.Add(lbl);
@@ -465,18 +473,18 @@ namespace LunarHubApp
                 {
                     Height = 6,
                     CornerRadius = new CornerRadius(3),
-                    Background = new SolidColorBrush(Color.FromArgb(20, 255, 255, 255)),
+                    Background = BrSurfacePanel(),
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(8, 0, 8, 0)
                 };
-                double wRatio = Math.Max(0.12, Math.Min(1.0, r.Item4 / 65.0));
+                double wRatio = r.Item4 >= 0 ? Math.Max(0.12, Math.Min(1.0, r.Item4 / 65.0)) : 0.05;
                 Border barFill = new Border
                 {
                     Height = 6,
                     CornerRadius = new CornerRadius(3),
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    Width = wRatio * 180,
-                    Background = isWinner ? Brushes.White : new SolidColorBrush(Color.FromRgb(110, 120, 145))
+                    Width = wRatio * 150,
+                    Background = isWinner ? (Brush)BrOptimal() : BrAzure()
                 };
                 barTrack.Child = barFill;
                 Grid.SetColumn(barTrack, 1);
@@ -486,9 +494,9 @@ namespace LunarHubApp
                 {
                     Text = r.Item4 >= 0 ? (r.Item4 + " ms") : "Falha",
                     FontSize = 11.2,
-                    FontFamily = new FontFamily("Consolas"),
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = Brushes.White,
+                    Foreground = isWinner ? BrOptimal() : (r.Item4 >= 0 ? BrTextPrimary() : BrCritical()),
                     HorizontalAlignment = HorizontalAlignment.Right
                 };
                 Grid.SetColumn(msTxt, 2);
@@ -526,7 +534,7 @@ namespace LunarHubApp
             await RunDnsBenchmarkAsync();
             btn.IsEnabled = true;
             btn.Content = old;
-            ShowToast(string.Format("DNS mais rápido ({0} • {1}) aplicado e auditado!", fastestDnsName, fastestDnsIp1));
+            ShowToast(string.Format("DNS mais rápido ({0} · {1}) aplicado e auditado!", fastestDnsName, fastestDnsIp1));
         }
 
         // 3. Top 5 RAM Hogs & WorkingSet Purge
@@ -546,6 +554,7 @@ namespace LunarHubApp
                             list.Add(Tuple.Create(p.Id, p.ProcessName, mb));
                         }
                         catch (Exception ex) { Debug.WriteLine("UI.Audit: " + ex.Message); }
+                        finally { p.Dispose(); }
                     }
                 }
                 catch (Exception ex) { Debug.WriteLine("UI.Audit: " + ex.Message); }
@@ -559,14 +568,14 @@ namespace LunarHubApp
                 string pName = item.Item2;
                 double mb = item.Item3;
 
-                DockPanel row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+                DockPanel row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
                 bool isProtected = pName.Equals("explorer", StringComparison.OrdinalIgnoreCase) ||
                                    pName.Equals("NTweaks", StringComparison.OrdinalIgnoreCase) ||
                                    pName.Equals("dwm", StringComparison.OrdinalIgnoreCase) ||
                                    pName.Equals("svchost", StringComparison.OrdinalIgnoreCase);
 
-                Button btnKill = CreateTabButton(isProtected ? "Sistema" : "Encerrar", false);
-                btnKill.Padding = new Thickness(8, 2, 8, 2);
+                Button btnKill = CreateSecondaryButton(isProtected ? "Sistema" : "Encerrar");
+                btnKill.Padding = new Thickness(9, 2, 9, 2);
                 btnKill.FontSize = 10.5;
                 btnKill.IsEnabled = !isProtected;
                 btnKill.Click += async (s, e) =>
@@ -581,8 +590,9 @@ namespace LunarHubApp
                 TextBlock info = new TextBlock
                 {
                     Text = string.Format("• {0}  —  {1:0} MB", pName, mb),
-                    FontSize = 12,
-                    Foreground = Brushes.White,
+                    FontSize = 11.8,
+                    FontFamily = FontMono,
+                    Foreground = BrTextPrimary(),
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 row.Children.Add(info);
@@ -613,6 +623,7 @@ namespace LunarHubApp
                             if (EmptyWorkingSet(p.Handle) != 0) trimmedCount++;
                         }
                         catch (Exception ex) { Debug.WriteLine("UI.Audit: " + ex.Message); }
+                        finally { p.Dispose(); }
                     }
                     GC.Collect();
 
@@ -636,7 +647,7 @@ namespace LunarHubApp
             ShowToast(string.Format("+{0:0} MB de Memória RAM liberados imediatamente!", res.Item1));
         }
 
-        // 4. Overdrive Gaming Session (Live Windows Service Control Manager Audit)
+        // 4. Overdrive Gaming Session
         private async Task RefreshOverdriveServicesStatusAsync()
         {
             var svcDefs = new[]
@@ -681,9 +692,9 @@ namespace LunarHubApp
                 DockPanel row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
                 Border badge = new Border
                 {
-                    CornerRadius = new CornerRadius(5),
-                    Background = new SolidColorBrush(Color.FromArgb(!isRunning ? (byte)36 : (byte)14, 255, 255, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(!isRunning ? (byte)110 : (byte)30, 255, 255, 255)),
+                    CornerRadius = new CornerRadius(6),
+                    Background = !isRunning ? BrOptimalTrack() : BrSurfacePanel(),
+                    BorderBrush = !isRunning ? BrOptimal() : BorderLineBrush(),
                     BorderThickness = new Thickness(1),
                     Padding = new Thickness(7, 2, 7, 2),
                     HorizontalAlignment = HorizontalAlignment.Right
@@ -692,8 +703,9 @@ namespace LunarHubApp
                 {
                     Text = !isRunning ? "● PAUSADO (OVERDRIVE)" : "RODANDO",
                     FontSize = 9.5,
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = !isRunning ? Brushes.White : new SolidColorBrush(Color.FromRgb(145, 152, 170))
+                    Foreground = !isRunning ? BrOptimal() : BrTextFaint()
                 };
                 DockPanel.SetDock(badge, Dock.Right);
                 row.Children.Add(badge);
@@ -702,7 +714,7 @@ namespace LunarHubApp
                 {
                     Text = "• " + item.Item2,
                     FontSize = 11.8,
-                    Foreground = Brushes.White,
+                    Foreground = BrTextPrimary(),
                     VerticalAlignment = VerticalAlignment.Center
                 });
                 overdriveServicesPanel.Children.Add(row);
@@ -738,7 +750,7 @@ namespace LunarHubApp
                 : "Serviços padrão do Windows restaurados.");
         }
 
-        // 5. Startup Impact Manager & Auditor (HKCU\...\Run & Run_DisabledByNTweaks)
+        // 5. Startup Impact Manager & Auditor
         private async Task RefreshStartupAuditorAsync()
         {
             var items = await Task.Run(() =>
@@ -782,14 +794,14 @@ namespace LunarHubApp
                 {
                     Text = "✓ Inicialização limpa! Nenhum programa pesado registrado em HKCU\\...\\Run.",
                     FontSize = 11.5,
-                    Foreground = Brushes.White
+                    Foreground = BrOptimal()
                 });
                 return;
             }
 
             int enabledCount = items.Count(x => x.Item3);
             int disabledCount = items.Count - enabledCount;
-            txtStartupAudit.Text = string.Format("{0} iniciam com o Windows  •  {1} desativados para acelerar o boot", enabledCount, disabledCount);
+            txtStartupAudit.Text = string.Format("{0} iniciam com o Windows  ·  {1} desativados para acelerar o boot", enabledCount, disabledCount);
 
             foreach (var it in items)
             {
@@ -808,9 +820,9 @@ namespace LunarHubApp
 
                 Border badge = new Border
                 {
-                    CornerRadius = new CornerRadius(5),
-                    Background = new SolidColorBrush(Color.FromArgb(isEnabled ? (byte)28 : (byte)12, 255, 255, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(isEnabled ? (byte)85 : (byte)30, 255, 255, 255)),
+                    CornerRadius = new CornerRadius(6),
+                    Background = isEnabled ? BrWarningTrack() : BrOptimalTrack(),
+                    BorderBrush = isEnabled ? BrWarning() : BrOptimal(),
                     BorderThickness = new Thickness(1),
                     Padding = new Thickness(7, 2, 7, 2),
                     HorizontalAlignment = HorizontalAlignment.Right
@@ -819,8 +831,9 @@ namespace LunarHubApp
                 {
                     Text = isEnabled ? "INICIA COM WINDOWS" : "BLOQUEADO DO BOOT",
                     FontSize = 9.5,
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = isEnabled ? Brushes.White : new SolidColorBrush(Color.FromRgb(140, 148, 166))
+                    Foreground = isEnabled ? BrWarning() : BrOptimal()
                 };
                 DockPanel.SetDock(badge, Dock.Right);
                 row.Children.Add(badge);
@@ -830,7 +843,7 @@ namespace LunarHubApp
                     Text = appName,
                     FontSize = 12,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = Brushes.White,
+                    Foreground = BrTextPrimary(),
                     VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                     ToolTip = appCmd
@@ -891,7 +904,7 @@ namespace LunarHubApp
                 : (name + " removido da inicialização do Windows!"));
         }
 
-        // 6. Deep SSD / NVMe Telemetry (TRIM, PowerOnHours, Temperature, Wear, Errors)
+        // 6. Deep SSD / NVMe Telemetry
         private async Task RefreshSsdDeepTelemetryAsync()
         {
             var lines = await Task.Run(() =>
@@ -899,7 +912,6 @@ namespace LunarHubApp
                 var list = new List<string>();
                 try
                 {
-                    // Check live Windows TRIM state via fsutil behavior query DisableDeleteNotify
                     bool trimEnabled = true;
                     try
                     {
@@ -923,9 +935,9 @@ namespace LunarHubApp
                     {
                         foreach (var d in currentSnap.Disks)
                         {
-                            list.Add(string.Format("• {0} ({1}) — {2}  •  {3:0} GB livres de {4:0} GB  •  Saúde: {5}",
+                            list.Add(string.Format("• {0} ({1}) — {2}  ·  {3:0} GB livres de {4:0} GB  ·  Saúde: {5}",
                                 d.Model, d.DriveLetter, d.IsSsd ? "SSD" : "HD", d.FreeGB, d.TotalGB,
-                                d.IsHealthy ? "100% Saudável (0 erros)" : "Requer atenção"));
+                                d.IsHealthy ? "Saudável (OK)" : "Requer atenção"));
                         }
                     }
                 }
@@ -939,15 +951,16 @@ namespace LunarHubApp
                 ssdDeepAuditPanel.Children.Add(new TextBlock
                 {
                     Text = l,
-                    FontSize = 11.8,
-                    Foreground = new SolidColorBrush(Color.FromRgb(215, 222, 238)),
+                    FontSize = 11.5,
+                    FontFamily = FontMono,
+                    Foreground = BrTextPrimary(),
                     Margin = new Thickness(0, 3, 0, 3),
                     TextWrapping = TextWrapping.Wrap
                 });
             }
         }
 
-        // 7. Gaming Runtimes Auditor (VC++ 2015-2022 x64/x86, DirectX 9/11/12, .NET)
+        // 7. Gaming Runtimes Auditor
         private async Task RefreshGamingRuntimesAuditAsync()
         {
             var items = await Task.Run(() =>
@@ -955,22 +968,18 @@ namespace LunarHubApp
                 var list = new List<Tuple<string, string, bool>>();
                 try
                 {
-                    // VC++ 2015-2022 x64
                     string vc64Ver = (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64", "Version", "") ?? "").ToString();
                     if (string.IsNullOrEmpty(vc64Ver))
                         vc64Ver = (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64", "Version", "") ?? "").ToString();
                     list.Add(Tuple.Create("Visual C++ 2015-2022 Redistributable (x64)", string.IsNullOrEmpty(vc64Ver) ? "Ausente" : vc64Ver, !string.IsNullOrEmpty(vc64Ver)));
 
-                    // VC++ 2015-2022 x86
                     string vc86Ver = (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x86", "Version", "") ?? "").ToString();
                     list.Add(Tuple.Create("Visual C++ 2015-2022 Redistributable (x86)", string.IsNullOrEmpty(vc86Ver) ? "Ausente" : vc86Ver, !string.IsNullOrEmpty(vc86Ver)));
 
-                    // DirectX End-User Runtime (d3dx9_43.dll & d3d11.dll)
                     bool hasDx9 = File.Exists(System.IO.Path.Combine(Environment.SystemDirectory, "d3dx9_43.dll"));
                     bool hasDx12 = File.Exists(System.IO.Path.Combine(Environment.SystemDirectory, "d3d12.dll"));
                     list.Add(Tuple.Create("DirectX 12 + Legacy D3DX9 Gaming Libraries", (hasDx9 && hasDx12) ? "Instalado (DX9/DX11/DX12)" : "DX12 Base", hasDx12));
 
-                    // .NET Framework 4.8+
                     int netRel = Convert.ToInt32(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full", "Release", 0) ?? 0);
                     list.Add(Tuple.Create(".NET Desktop Runtime (Full 4.8+)", netRel >= 528040 ? ("Release " + netRel) : "Instalado", netRel > 0));
                 }
@@ -984,9 +993,9 @@ namespace LunarHubApp
                 DockPanel row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
                 Border badge = new Border
                 {
-                    CornerRadius = new CornerRadius(5),
-                    Background = new SolidColorBrush(Color.FromArgb(it.Item3 ? (byte)32 : (byte)14, 255, 255, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(it.Item3 ? (byte)95 : (byte)35, 255, 255, 255)),
+                    CornerRadius = new CornerRadius(6),
+                    Background = it.Item3 ? BrOptimalTrack() : BrWarningTrack(),
+                    BorderBrush = it.Item3 ? BrOptimal() : BrWarning(),
                     BorderThickness = new Thickness(1),
                     Padding = new Thickness(7, 2, 7, 2),
                     HorizontalAlignment = HorizontalAlignment.Right
@@ -995,8 +1004,9 @@ namespace LunarHubApp
                 {
                     Text = it.Item3 ? ("✓ " + it.Item2) : "INSTALAR",
                     FontSize = 9.5,
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = Brushes.White
+                    Foreground = it.Item3 ? BrOptimal() : BrWarning()
                 };
                 DockPanel.SetDock(badge, Dock.Right);
                 row.Children.Add(badge);
@@ -1005,7 +1015,7 @@ namespace LunarHubApp
                 {
                     Text = "• " + it.Item1,
                     FontSize = 11.4,
-                    Foreground = Brushes.White,
+                    Foreground = BrTextPrimary(),
                     VerticalAlignment = VerticalAlignment.Center
                 });
                 runtimesAuditPanel.Children.Add(row);
@@ -1042,7 +1052,7 @@ namespace LunarHubApp
                 string backupDir = System.IO.Path.Combine(exeDir, "Backups");
                 int regCount = Directory.Exists(backupDir) ? Directory.GetFiles(backupDir, "*.reg").Length : 0;
                 string lastRestore = (Registry.GetValue(@"HKEY_CURRENT_USER\Software\NTweaks", "LastRestorePoint", "Nenhum criado ainda") ?? "Nenhum").ToString();
-                txtRestoreVaultAudit.Text = string.Format("Backups salvos: {0}  •  Último ponto de restauração: {1}",
+                txtRestoreVaultAudit.Text = string.Format("Backups salvos: {0}  ·  Último ponto de restauração: {1}",
                     regCount, lastRestore);
             }
             catch (Exception ex) { Debug.WriteLine("UI.Audit: " + ex.Message); }
@@ -1066,7 +1076,11 @@ namespace LunarHubApp
                     RunHiddenCmd(string.Format("reg export \"HKCU\\Control Panel\\Desktop\" \"{0}\" /y", file));
                     return file;
                 }
-                catch { return ""; }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine("CreateRegistryBackupVaultAsync: " + ex.Message);
+                    return "";
+                }
             });
 
             RefreshBackupVaultStatus();
@@ -1099,6 +1113,5 @@ namespace LunarHubApp
                 ? "Ponto de Restauração Oficial do Windows registrado com sucesso!"
                 : "Não foi possível criar o Ponto de Restauração (verifique privilégios de Administrador).");
         }
-
     }
 }

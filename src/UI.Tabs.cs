@@ -23,17 +23,16 @@ namespace LunarHubApp
         {
             StackPanel root = new StackPanel();
 
-            // Safety Restore Point Card (Must be created before applying tweaks)
+            // 1. Safety Restore Point Bento Card
             Border vaultCard = CreateCard();
             vaultCard.Margin = new Thickness(0, 0, 0, 10);
-            vaultCard.BorderBrush = new SolidColorBrush(Color.FromArgb(95, 225, 236, 255));
             DockPanel vaultDock = new DockPanel();
 
             StackPanel vaultBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            Button btnExportReg = CreateTabButton("Salvar Backup", false);
+            Button btnExportReg = CreateSecondaryButton("Salvar Backup");
             btnExportReg.Click += async (s, e) => await CreateRegistryBackupVaultAsync(btnExportReg);
             Button btnCreateRestore = CreateActionButton("Criar Ponto de Restauração");
-            btnCreateRestore.Width = 195;
+            btnCreateRestore.Width = 198;
             btnCreateRestore.Height = 36;
             btnCreateRestore.Margin = new Thickness(8, 0, 0, 0);
             btnCreateRestore.Click += async (s, e) => await CreateWindowsRestorePointAsync(btnCreateRestore);
@@ -43,22 +42,23 @@ namespace LunarHubApp
             vaultDock.Children.Add(vaultBtns);
 
             StackPanel vaultInfo = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
-            vaultInfo.Children.Add(CreateLabel("AVISO DE SEGURANÇA • FAÇA ANTES DE APLICAR QUALQUER TWEAK"));
+            vaultInfo.Children.Add(CreateLabel("PROTEÇÃO ANTES DE OTIMIZAR"));
             vaultInfo.Children.Add(CreateValueTitle("Ponto de Restauração do Sistema"));
             vaultInfo.Children.Add(new TextBlock
             {
-                Text = "Importante: crie um Ponto de Restauração antes de aplicar qualquer tweak para garantir que você possa voltar o computador ao estado original com segurança.",
+                Text = "Crie um Ponto de Restauração ou exporte o Registro (.reg) antes de aplicar tweaks para reverter com segurança.",
                 FontSize = 11.8,
-                Foreground = new SolidColorBrush(Color.FromRgb(205, 214, 232)),
-                Margin = new Thickness(0, 3, 0, 0),
+                Foreground = BrTextSecondary(),
+                Margin = new Thickness(0, 2, 0, 0),
                 TextWrapping = TextWrapping.Wrap
             });
             txtRestoreVaultAudit = new TextBlock
             {
                 Text = "Verificando backups e pontos salvos...",
                 FontSize = 11,
-                Foreground = new SolidColorBrush(Color.FromRgb(140, 148, 168)),
-                Margin = new Thickness(0, 4, 0, 0)
+                FontFamily = FontMono,
+                Foreground = BrTextFaint(),
+                Margin = new Thickness(0, 5, 0, 0)
             };
             vaultInfo.Children.Add(txtRestoreVaultAudit);
             vaultDock.Children.Add(vaultInfo);
@@ -66,36 +66,39 @@ namespace LunarHubApp
             vaultCard.Child = vaultDock;
             root.Children.Add(vaultCard);
 
+            // 2. 2x2 Hardware Bento Grid with Templens Radial Ring Gauges
             UniformGrid topGrid = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 6) };
 
-            // 1. CPU Card with Brand Logo + Lunar Circular Arc
             topGrid.Children.Add(CreateGaugeCard(
                 "PROCESSADOR",
                 out logoCpuHost,
                 out txtCpuName,
                 out txtCpuMetric,
                 out txtCpuPctBig,
-                out arcCpu));
+                out arcCpu,
+                out trackCpu,
+                out discCpu));
 
-            // 2. GPU Card with Brand Logo + Lunar Circular Arc
             topGrid.Children.Add(CreateGaugeCard(
                 "PLACA DE VÍDEO",
                 out logoGpuHost,
                 out txtGpuName,
                 out txtGpuMetric,
                 out txtGpuVramBig,
-                out arcGpu));
+                out arcGpu,
+                out trackGpu,
+                out discGpu));
 
-            // 3. RAM Card with Brand Logo + Lunar Circular Arc
             topGrid.Children.Add(CreateGaugeCard(
                 "MEMÓRIA RAM",
                 out logoRamHost,
                 out txtRamName,
                 out txtRamMetric,
                 out txtRamPctBig,
-                out arcRam));
+                out arcRam,
+                out trackRam,
+                out discRam));
 
-            // 4. Motherboard / Notebook Brand Card with Manufacturer Logo
             Border boardCard = CreateCard();
             Grid bGrid = new Grid();
             bGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -103,11 +106,11 @@ namespace LunarHubApp
 
             logoBoardHost = new Border
             {
-                Width = 46,
-                Height = 46,
-                CornerRadius = new CornerRadius(11),
-                Background = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(65, 255, 255, 255)),
+                Width = 48,
+                Height = 48,
+                CornerRadius = new CornerRadius(12),
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
                 BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 0, 14, 0),
                 VerticalAlignment = VerticalAlignment.Center
@@ -116,15 +119,16 @@ namespace LunarHubApp
             bGrid.Children.Add(logoBoardHost);
 
             StackPanel bInfo = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            bInfo.Children.Add(CreateLabel("PLACA-MÃE & FABRICANTE DO SISTEMA"));
+            bInfo.Children.Add(CreateLabel("PLACA-MÃE & SISTEMA"));
             txtBoardName = CreateValueTitle("Placa-Mãe");
             bInfo.Children.Add(txtBoardName);
             txtBoardMetric = new TextBlock
             {
                 Text = "Windows",
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(155, 162, 180)),
-                Margin = new Thickness(0, 6, 0, 0)
+                FontFamily = FontMono,
+                Foreground = BrTextSecondary(),
+                Margin = new Thickness(0, 4, 0, 0)
             };
             bInfo.Children.Add(txtBoardMetric);
             Grid.SetColumn(bInfo, 1);
@@ -135,26 +139,19 @@ namespace LunarHubApp
 
             root.Children.Add(topGrid);
 
-            // Storage Section (SSD / HDD Health)
+            // 3. Storage Section
             diskListPanel = new StackPanel();
             root.Children.Add(diskListPanel);
 
-            // Online Driver Scanner & Installer Section
+            // 4. Online Driver Scanner & Installer Bento Card
             Border drvCard = CreateCard();
             drvCard.Margin = new Thickness(0, 6, 0, 4);
             StackPanel drvRoot = new StackPanel();
 
-            DockPanel drvHeader = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            DockPanel drvHeader = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
             StackPanel drvTitles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            drvTitles.Children.Add(CreateLabel("ATUALIZADOR DE DRIVERS ONLINE (WINDOWS UPDATE & FABRICANTES)"));
-            drvTitles.Children.Add(new TextBlock
-            {
-                Text = "Conferir e Instalar Drivers Mais Atuais das Peças",
-                FontSize = 15,
-                FontWeight = FontWeights.Bold,
-                Foreground = WhiteGrad(),
-                Margin = new Thickness(0, 3, 0, 0)
-            });
+            drvTitles.Children.Add(CreateLabel("ATUALIZADOR DE DRIVERS (WINDOWS UPDATE & FABRICANTES)"));
+            drvTitles.Children.Add(CreateValueTitle("Conferir e Instalar Drivers das Peças"));
             DockPanel.SetDock(drvTitles, Dock.Left);
             drvHeader.Children.Add(drvTitles);
 
@@ -179,13 +176,13 @@ namespace LunarHubApp
 
             driverProgressBox = new Border
             {
-                Margin = new Thickness(0, 2, 0, 12),
+                Margin = new Thickness(0, 0, 0, 12),
                 Visibility = Visibility.Collapsed
             };
             StackPanel dProgSp = new StackPanel();
             DockPanel dProgHead = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            txtDriverStep = new TextBlock { Text = "Consultando servidores online...", FontSize = 12, Foreground = Brushes.White };
-            txtDriverPct = new TextBlock { Text = "0%", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Right };
+            txtDriverStep = new TextBlock { Text = "Consultando servidores online...", FontSize = 12, Foreground = BrTextPrimary() };
+            txtDriverPct = new TextBlock { Text = "0%", FontSize = 12, FontFamily = FontMono, FontWeight = FontWeights.Bold, Foreground = BrAzure(), HorizontalAlignment = HorizontalAlignment.Right };
             DockPanel.SetDock(txtDriverStep, Dock.Left);
             DockPanel.SetDock(txtDriverPct, Dock.Right);
             dProgHead.Children.Add(txtDriverStep);
@@ -193,21 +190,23 @@ namespace LunarHubApp
             dProgSp.Children.Add(dProgHead);
 
             barDriverTrack = new Grid { Height = 6, HorizontalAlignment = HorizontalAlignment.Stretch };
-            barDriverTrack.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromArgb(25, 255, 255, 255)) });
-            barDriverFill = new Border { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = 0, Background = Brushes.White };
+            barDriverTrack.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = BrSurfaceWell(), BorderBrush = BorderLineBrush(), BorderThickness = new Thickness(1) });
+            barDriverFill = new Border { CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Width = 0, Background = BrAzureGrad() };
             barDriverTrack.Children.Add(barDriverFill);
             dProgSp.Children.Add(barDriverTrack);
             driverProgressBox.Child = dProgSp;
             drvRoot.Children.Add(driverProgressBox);
 
+            Border drvListWell = CreateInnerWell(12);
             driverResultsPanel = new StackPanel();
             driverResultsPanel.Children.Add(new TextBlock
             {
                 Text = "Clique em 'Procurar Drivers na Internet' para verificar versões instaladas e buscar atualizações oficiais.",
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(130, 136, 152))
+                Foreground = BrTextSecondary()
             });
-            drvRoot.Children.Add(driverResultsPanel);
+            drvListWell.Child = driverResultsPanel;
+            drvRoot.Children.Add(drvListWell);
 
             drvCard.Child = drvRoot;
             root.Children.Add(drvCard);
@@ -221,7 +220,9 @@ namespace LunarHubApp
             out TextBlock titleBlock,
             out TextBlock subMetricBlock,
             out TextBlock ringCenterText,
-            out System.Windows.Shapes.Path ringArcPath)
+            out System.Windows.Shapes.Path ringArcPath,
+            out Ellipse ringTrack,
+            out Ellipse ringDisc)
         {
             Border card = CreateCard();
             Grid g = new Grid();
@@ -229,14 +230,13 @@ namespace LunarHubApp
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            // Manufacturer Brand Logo Emblem (46x46)
             brandLogoHost = new Border
             {
-                Width = 46,
-                Height = 46,
-                CornerRadius = new CornerRadius(11),
-                Background = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(65, 255, 255, 255)),
+                Width = 48,
+                Height = 48,
+                CornerRadius = new CornerRadius(12),
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
                 BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 0, 14, 0),
                 VerticalAlignment = VerticalAlignment.Center
@@ -251,41 +251,50 @@ namespace LunarHubApp
             subMetricBlock = new TextBlock
             {
                 Text = "...",
-                FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(155, 162, 180)),
-                Margin = new Thickness(0, 6, 0, 0)
+                FontSize = 11.2,
+                FontFamily = FontMono,
+                Foreground = BrTextSecondary(),
+                Margin = new Thickness(0, 4, 0, 0)
             };
             left.Children.Add(subMetricBlock);
             Grid.SetColumn(left, 1);
             g.Children.Add(left);
 
-            // Nocturnal Lunar Ring Gauge (56x56)
-            Grid ringHost = new Grid { Width = 58, Height = 58, VerticalAlignment = VerticalAlignment.Center };
-            Ellipse trackRing = new Ellipse
+            // Templens Radial Ring Gauge (60x60)
+            Grid ringHost = new Grid { Width = 60, Height = 60, VerticalAlignment = VerticalAlignment.Center };
+            ringDisc = new Ellipse
+            {
+                Width = 48,
+                Height = 48,
+                Fill = BrOptimalDisc()
+            };
+            ringHost.Children.Add(ringDisc);
+
+            ringTrack = new Ellipse
             {
                 Width = 54,
                 Height = 54,
-                Stroke = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)),
-                StrokeThickness = 3.5
+                Stroke = BrOptimalTrack(),
+                StrokeThickness = 5
             };
-            ringHost.Children.Add(trackRing);
+            ringHost.Children.Add(ringTrack);
 
             ringArcPath = new System.Windows.Shapes.Path
             {
-                Stroke = WhiteGrad(),
-                StrokeThickness = 3.5,
+                Stroke = BrOptimal(),
+                StrokeThickness = 5,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round
             };
-            ringArcPath.Effect = new DropShadowEffect { Color = Colors.White, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.5 };
             ringHost.Children.Add(ringArcPath);
 
             ringCenterText = new TextBlock
             {
                 Text = "0%",
                 FontSize = 11.5,
+                FontFamily = FontMono,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
+                Foreground = BrTextPrimary(),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -302,9 +311,9 @@ namespace LunarHubApp
         {
             double clamped = Math.Max(3, Math.Min(99.5, pct));
             double angleRad = (clamped / 100.0) * 2.0 * Math.PI;
-            double r = 25.25;
-            double cx = 29.0;
-            double cy = 29.0;
+            double r = 24.5;
+            double cx = 30.0;
+            double cy = 30.0;
 
             Point startPt = new Point(cx, cy - r);
             Point endPt = new Point(
@@ -325,12 +334,39 @@ namespace LunarHubApp
             return pg;
         }
 
+        private void ApplyRingHealthColors(double loadPct, System.Windows.Shapes.Path arc, Ellipse track, Ellipse disc, TextBlock centerTxt)
+        {
+            if (arc == null || track == null || disc == null) return;
+            if (loadPct >= 85)
+            {
+                arc.Stroke = BrCritical();
+                track.Stroke = BrCriticalTrack();
+                disc.Fill = BrCriticalDisc();
+                if (centerTxt != null) centerTxt.Foreground = BrCritical();
+            }
+            else if (loadPct >= 65)
+            {
+                arc.Stroke = BrWarning();
+                track.Stroke = BrWarningTrack();
+                disc.Fill = BrWarningDisc();
+                if (centerTxt != null) centerTxt.Foreground = BrWarning();
+            }
+            else
+            {
+                arc.Stroke = BrOptimal();
+                track.Stroke = BrOptimalTrack();
+                disc.Fill = BrOptimalDisc();
+                if (centerTxt != null) centerTxt.Foreground = BrOptimal();
+            }
+        }
+
         private void UpdateHardwareTab(HardwareSnapshot snap, bool rebuildDisks)
         {
             txtCpuName.Text = snap.CpuName;
             txtCpuMetric.Text = string.Format("{0} Núcleos / {1} Threads", snap.CpuCores, snap.CpuThreads);
             txtCpuPctBig.Text = snap.CpuLoad + "%";
             arcCpu.Data = BuildCircularArcGeometry(snap.CpuLoad);
+            ApplyRingHealthColors(snap.CpuLoad, arcCpu, trackCpu, discCpu, txtCpuPctBig);
             if (logoCpuHost.Child == null || rebuildDisks)
                 logoCpuHost.Child = BuildManufacturerLogoVisual(snap.CpuName, "CPU");
 
@@ -338,13 +374,18 @@ namespace LunarHubApp
             txtGpuMetric.Text = string.Format("{0} @ {1} Hz", snap.GpuRes, snap.GpuRefresh);
             txtGpuVramBig.Text = string.Format("{0:0}GB", snap.GpuVramGB);
             arcGpu.Data = BuildCircularArcGeometry(85);
+            arcGpu.Stroke = BrAzure();
+            trackGpu.Stroke = BrAzureSubtle();
+            discGpu.Fill = BrSurfaceWell();
+            txtGpuVramBig.Foreground = BrTextPrimary();
             if (logoGpuHost.Child == null || rebuildDisks)
                 logoGpuHost.Child = BuildManufacturerLogoVisual(snap.GpuName, "GPU");
 
-            txtRamName.Text = string.Format("{0:0} GB DDR4 ({1} MHz)", snap.RamTotalGB, snap.RamSpeedMHz);
-            txtRamMetric.Text = string.Format("{0:0.0} GB / {1:0.0} GB em uso  •  {2}x Dual Channel", snap.RamUsedGB, snap.RamTotalGB, snap.RamSticks);
+            txtRamName.Text = string.Format("{0:0} GB RAM ({1} MHz)", snap.RamTotalGB, snap.RamSpeedMHz);
+            txtRamMetric.Text = string.Format("{0:0.0} GB / {1:0.0} GB em uso  ·  {2}x pentes", snap.RamUsedGB, snap.RamTotalGB, snap.RamSticks);
             txtRamPctBig.Text = snap.RamPct + "%";
             arcRam.Data = BuildCircularArcGeometry(snap.RamPct);
+            ApplyRingHealthColors(snap.RamPct, arcRam, trackRam, discRam, txtRamPctBig);
             if (logoRamHost.Child == null || rebuildDisks)
                 logoRamHost.Child = BuildManufacturerLogoVisual(snap.RamManufacturer + " DDR4", "RAM");
 
@@ -352,9 +393,15 @@ namespace LunarHubApp
             {
                 txtBoardName.Text = snap.GetCleanModel();
                 string mfgClean = (snap.BoardManufacturer ?? "").Replace("Co., Ltd.", "").Replace("International", "").Trim();
-                txtBoardMetric.Text = (!string.IsNullOrEmpty(mfgClean) ? mfgClean + "  •  " : "") + snap.GetWindowsLabel();
+                txtBoardMetric.Text = (!string.IsNullOrEmpty(mfgClean) ? mfgClean + "  ·  " : "") + snap.GetWindowsLabel();
                 if (logoBoardHost != null && (logoBoardHost.Child == null || rebuildDisks))
                     logoBoardHost.Child = BuildManufacturerLogoVisual(snap.BoardManufacturer + " " + snap.GetCleanModel(), "BOARD");
+            }
+
+            if (txtSysLiveTelemetry != null)
+            {
+                txtSysLiveTelemetry.Text = string.Format("CPU {0}% · RAM {1:0.0}/{2:0} GB",
+                    snap.CpuLoad, snap.RamUsedGB, snap.RamTotalGB);
             }
 
             if (rebuildDisks || diskListPanel.Children.Count == 0)
@@ -370,11 +417,11 @@ namespace LunarHubApp
 
                     Border diskLogoBox = new Border
                     {
-                        Width = 46,
-                        Height = 46,
-                        CornerRadius = new CornerRadius(11),
-                        Background = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
-                        BorderBrush = new SolidColorBrush(Color.FromArgb(65, 255, 255, 255)),
+                        Width = 48,
+                        Height = 48,
+                        CornerRadius = new CornerRadius(12),
+                        Background = BrSurfaceWell(),
+                        BorderBrush = BorderLineBrush(),
                         BorderThickness = new Thickness(1),
                         Margin = new Thickness(0, 0, 14, 0),
                         VerticalAlignment = VerticalAlignment.Center,
@@ -390,19 +437,23 @@ namespace LunarHubApp
                     Border healthPill = new Border
                     {
                         CornerRadius = new CornerRadius(6),
-                        Background = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)),
-                        BorderBrush = new SolidColorBrush(Color.FromArgb(65, 255, 255, 255)),
+                        Background = d.IsHealthy ? BrOptimalTrack() : BrWarningTrack(),
+                        BorderBrush = d.IsHealthy ? BrOptimal() : BrWarning(),
                         BorderThickness = new Thickness(1),
                         Padding = new Thickness(8, 2, 8, 2),
-                        HorizontalAlignment = HorizontalAlignment.Right
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        Cursor = Cursors.Hand,
+                        ToolTip = "Abrir diagnóstico S.M.A.R.T. detalhado"
                     };
                     healthPill.Child = new TextBlock
                     {
-                        Text = d.IsHealthy ? "● SAUDÁVEL (100%)" : "ALERTA",
-                        FontSize = 10,
+                        Text = d.IsHealthy ? "● SAUDÁVEL · SMART →" : "● ALERTA · SMART →",
+                        FontSize = 9.5,
+                        FontFamily = FontMono,
                         FontWeight = FontWeights.Bold,
-                        Foreground = Brushes.White
+                        Foreground = d.IsHealthy ? BrOptimal() : BrWarning()
                     };
+                    healthPill.MouseLeftButtonUp += (s, e) => SwitchTab(1);
                     DockPanel.SetDock(lbl, Dock.Left);
                     DockPanel.SetDock(healthPill, Dock.Right);
                     top.Children.Add(lbl);
@@ -415,7 +466,8 @@ namespace LunarHubApp
                     Border fill;
                     sp.Children.Add(CreateCompactBar(out metric, out fill));
                     metric.Text = string.Format("Livre: {0:0} GB de {1:0} GB ({2}% usado)", d.FreeGB, d.TotalGB, d.UsedPct);
-                    fill.Width = Math.Max(10, (d.UsedPct / 100.0) * 370);
+                    fill.Width = Math.Max(10, (d.UsedPct / 100.0) * 300);
+                    fill.Background = d.UsedPct >= 90 ? BrCritical() : (d.UsedPct >= 78 ? BrWarning() : BrAzure());
 
                     Grid.SetColumn(sp, 1);
                     dRow.Children.Add(sp);
@@ -431,7 +483,6 @@ namespace LunarHubApp
         {
             StackPanel root = new StackPanel();
 
-            // Clean Professional Header Card explaining the Thermal Profile
             Border infoCard = CreateCard();
             infoCard.Margin = new Thickness(0, 0, 0, 10);
             StackPanel infoSp = new StackPanel();
@@ -439,9 +490,9 @@ namespace LunarHubApp
             infoSp.Children.Add(CreateValueTitle("Controle de Temperatura & Resfriamento"));
             infoSp.Children.Add(new TextBlock
             {
-                Text = "Ajustes seguros de gerenciamento térmico, voltagem dinâmica e carga em segundo plano para manter CPU, GPU e SSD com temperatura estável durante longas sessões de jogo.",
+                Text = "Ajustes seguros de gerenciamento térmico, voltagem dinâmica e carga em segundo plano para manter CPU, GPU e SSD com temperatura estável durante longas sessões.",
                 FontSize = 11.8,
-                Foreground = new SolidColorBrush(Color.FromRgb(165, 175, 198)),
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 3, 0, 0),
                 TextWrapping = TextWrapping.Wrap
             });
@@ -453,7 +504,7 @@ namespace LunarHubApp
         }
 
         // ==========================================
-        // ABA 4: FIXES (WITH REAL-TIME STATUS DETECTION)
+        // FIXES TAB (WITH REAL-TIME STATUS DETECTION)
         // ==========================================
         private Panel BuildFixesTab()
         {
@@ -488,7 +539,6 @@ namespace LunarHubApp
             DockPanel presetDock = new DockPanel();
             StackPanel pkgBtns = new StackPanel { Orientation = Orientation.Horizontal };
 
-            // Custom Vector Icon Path Data for Standard (Lunar Shield), Avançado (Twin Lightning), Customizado (Tuning Sliders)
             string iconStandard = "M 8,1 L 15,3.5 L 15,8.5 C 15,12.5 12,15.5 8,17 C 4,15.5 1,12.5 1,8.5 L 1,3.5 Z M 8.5,4.8 A 3.8,3.8 0 1,0 11.8,10.5 A 3.1,3.1 0 1,1 8.5,4.8 Z";
             string iconAdvanced = "M 9.5,1 L 3,9.5 L 8,9.5 L 6.5,17 L 14,7.5 L 8.8,7.5 Z";
             string iconCustom   = "M 2,4 L 14,4 M 2,9 L 14,9 M 2,14 L 14,14 M 5,2 L 5,6 M 11,7 L 11,11 M 7,12 L 7,16";
@@ -510,8 +560,9 @@ namespace LunarHubApp
             c.TxtCount = new TextBlock
             {
                 Text = "Verificando estado real do sistema...",
-                FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(165, 174, 192)),
+                FontSize = 11.5,
+                FontFamily = FontMono,
+                Foreground = BrTextSecondary(),
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Right
             };
@@ -521,12 +572,13 @@ namespace LunarHubApp
             presetBar.Child = presetDock;
             root.Children.Add(presetBar);
 
-            // 2. Dense Bullet-Point Checkboxes List + LIVE SYSTEM STATUS BADGE
+            // 2. Dense Tweak List inside Double-Nested Bento Card
             Border listCard = CreateCard();
             listCard.Margin = new Thickness(0, 0, 0, 10);
-            listCard.Padding = new Thickness(16, 10, 16, 10);
+            listCard.Padding = new Thickness(12, 10, 12, 10);
 
             StackPanel bulletList = new StackPanel();
+            c.RowBorders.Clear();
 
             for (int i = 0; i < defs.Count; i++)
             {
@@ -534,41 +586,21 @@ namespace LunarHubApp
 
                 Border row = new Border
                 {
-                    Padding = new Thickness(8, 8, 8, 8),
-                    CornerRadius = new CornerRadius(6),
+                    Padding = new Thickness(10, 8, 10, 8),
+                    CornerRadius = new CornerRadius(10),
                     Background = Brushes.Transparent,
-                    Cursor = Cursors.Hand
+                    Margin = new Thickness(0, 1, 0, 1),
+                    Cursor = Cursors.Hand,
+                    Tag = d
                 };
-                TranslateTransform rowSlide = new TranslateTransform(0, 0);
-                row.RenderTransform = rowSlide;
-                row.MouseEnter += (s, e) =>
-                {
-                    row.Background = new SolidColorBrush(Color.FromArgb(20, 210, 225, 255));
-                    AnimateDouble(rowSlide, TranslateTransform.XProperty, 4.0, 140);
-                };
-                row.MouseLeave += (s, e) =>
-                {
-                    row.Background = Brushes.Transparent;
-                    AnimateDouble(rowSlide, TranslateTransform.XProperty, 0.0, 160);
-                };
+                row.MouseEnter += (s, e) => row.Background = BrSurfaceWell();
+                row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
 
                 Grid g = new Grid();
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Bullet
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Checkbox
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) }); // Category Tag
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Title + short desc
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) }); // Category Pill
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Title + desc
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Live Active/Inactive Badge
-
-                Ellipse dot = new Ellipse
-                {
-                    Width = 5,
-                    Height = 5,
-                    Fill = Brushes.White,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(2, 0, 10, 0)
-                };
-                Grid.SetColumn(dot, 0);
-                g.Children.Add(dot);
 
                 CheckBox cb = CreateBulletCheckBox();
                 cb.IsChecked = d.InStandard;
@@ -577,7 +609,7 @@ namespace LunarHubApp
                 cb.Checked += (s, e) => OnIndividualCheckboxChanged(c);
                 cb.Unchecked += (s, e) => OnIndividualCheckboxChanged(c);
                 c.CheckBoxes[d.Id] = cb;
-                Grid.SetColumn(cb, 1);
+                Grid.SetColumn(cb, 0);
                 g.Children.Add(cb);
 
                 row.MouseLeftButtonUp += (s, e) =>
@@ -588,43 +620,52 @@ namespace LunarHubApp
                     }
                 };
 
-                TextBlock catTxt = new TextBlock
+                Border catPill = new Border
                 {
-                    Text = d.Category,
-                    FontSize = 10.5,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(120, 126, 145)),
+                    CornerRadius = new CornerRadius(6),
+                    Background = BrSurfaceWell(),
+                    BorderBrush = BorderLineBrush(),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(7, 2, 7, 2),
+                    HorizontalAlignment = HorizontalAlignment.Left,
                     VerticalAlignment = VerticalAlignment.Center
                 };
-                Grid.SetColumn(catTxt, 2);
-                g.Children.Add(catTxt);
+                catPill.Child = new TextBlock
+                {
+                    Text = d.Category,
+                    FontSize = 9.5,
+                    FontFamily = FontMono,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = BrTextFaint()
+                };
+                Grid.SetColumn(catPill, 1);
+                g.Children.Add(catPill);
 
-                StackPanel textLine = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-                TextBlock ttl = new TextBlock
+                StackPanel textLine = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+                textLine.Children.Add(new TextBlock
                 {
                     Text = d.Title,
-                    FontSize = 12.8,
+                    FontSize = 12.6,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = Brushes.White
-                };
-                TextBlock dsc = new TextBlock
-                {
-                    Text = "  —  " + d.Description,
-                    FontSize = 11.8,
-                    Foreground = new SolidColorBrush(Color.FromRgb(135, 142, 160)),
+                    Foreground = BrTextPrimary(),
                     TextTrimming = TextTrimming.CharacterEllipsis
-                };
-                textLine.Children.Add(ttl);
-                textLine.Children.Add(dsc);
-                Grid.SetColumn(textLine, 3);
+                });
+                textLine.Children.Add(new TextBlock
+                {
+                    Text = d.Description,
+                    FontSize = 11.2,
+                    Foreground = BrTextSecondary(),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Margin = new Thickness(0, 1, 0, 0)
+                });
+                Grid.SetColumn(textLine, 2);
                 g.Children.Add(textLine);
 
-                // Real-time System Status Badge (ATIVO NO SISTEMA vs DESATIVADO)
                 Border statusBadge = new Border
                 {
                     CornerRadius = new CornerRadius(6),
-                    Background = new SolidColorBrush(Color.FromArgb(14, 255, 255, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(30, 255, 255, 255)),
+                    Background = BrSurfaceWell(),
+                    BorderBrush = BorderLineBrush(),
                     BorderThickness = new Thickness(1),
                     Padding = new Thickness(8, 3, 8, 3),
                     VerticalAlignment = VerticalAlignment.Center
@@ -633,34 +674,26 @@ namespace LunarHubApp
                 {
                     Text = "VERIFICANDO",
                     FontSize = 9.5,
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(140, 146, 162))
+                    Foreground = BrTextFaint()
                 };
                 statusBadge.Child = statusTxt;
                 c.StatusBadges[d.Id] = statusBadge;
                 c.StatusTexts[d.Id] = statusTxt;
 
-                Grid.SetColumn(statusBadge, 4);
+                Grid.SetColumn(statusBadge, 3);
                 g.Children.Add(statusBadge);
 
                 row.Child = g;
+                c.RowBorders.Add(row);
                 bulletList.Children.Add(row);
-
-                if (i < defs.Count - 1)
-                {
-                    bulletList.Children.Add(new Border
-                    {
-                        Height = 1,
-                        Background = new SolidColorBrush(Color.FromArgb(14, 255, 255, 255)),
-                        Margin = new Thickness(26, 1, 4, 1)
-                    });
-                }
             }
 
             listCard.Child = bulletList;
             root.Children.Add(listCard);
 
-            // 3. Bottom Activation Bar + White Loading Bar (0-100%)
+            // 3. Bottom Activation Bento Bar
             Border actCard = CreateCard();
             actCard.Margin = new Thickness(0, 0, 0, 6);
             actCard.Padding = new Thickness(16, 14, 16, 14);
@@ -674,26 +707,28 @@ namespace LunarHubApp
             };
             StackPanel progSp = new StackPanel();
             DockPanel progHead = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-            c.TxtProgressStep = new TextBlock { Text = "Aplicando...", FontSize = 12, Foreground = Brushes.White };
-            c.TxtProgressPct = new TextBlock { Text = "0%", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Right };
+            c.TxtProgressStep = new TextBlock { Text = "Aplicando...", FontSize = 12, Foreground = BrTextPrimary() };
+            c.TxtProgressPct = new TextBlock { Text = "0%", FontSize = 12, FontFamily = FontMono, FontWeight = FontWeights.Bold, Foreground = BrAzure(), HorizontalAlignment = HorizontalAlignment.Right };
             DockPanel.SetDock(c.TxtProgressStep, Dock.Left);
             DockPanel.SetDock(c.TxtProgressPct, Dock.Right);
             progHead.Children.Add(c.TxtProgressStep);
             progHead.Children.Add(c.TxtProgressPct);
             progSp.Children.Add(progHead);
 
-            c.BarTrackGrid = new Grid { Height = 7, HorizontalAlignment = HorizontalAlignment.Stretch };
+            c.BarTrackGrid = new Grid { Height = 6, HorizontalAlignment = HorizontalAlignment.Stretch };
             c.BarTrackGrid.Children.Add(new Border
             {
-                CornerRadius = new CornerRadius(3.5),
-                Background = new SolidColorBrush(Color.FromArgb(25, 255, 255, 255))
+                CornerRadius = new CornerRadius(3),
+                Background = BrSurfaceWell(),
+                BorderBrush = BorderLineBrush(),
+                BorderThickness = new Thickness(1)
             });
             c.BarProgressFill = new Border
             {
-                CornerRadius = new CornerRadius(3.5),
+                CornerRadius = new CornerRadius(3),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Width = 0,
-                Background = Brushes.White
+                Background = BrAzureGrad()
             };
             c.BarTrackGrid.Children.Add(c.BarProgressFill);
             progSp.Children.Add(c.BarTrackGrid);
@@ -703,7 +738,7 @@ namespace LunarHubApp
             DockPanel actRow = new DockPanel();
             StackPanel leftActBtns = new StackPanel { Orientation = Orientation.Horizontal };
 
-            Button btnClear = CreateTabButton("Desmarcar Tudo", false);
+            Button btnClear = CreateSecondaryButton("Desmarcar Tudo");
             btnClear.Click += (s, e) =>
             {
                 c.SuppressEvents = true;
@@ -713,7 +748,7 @@ namespace LunarHubApp
             };
             leftActBtns.Children.Add(btnClear);
 
-            Button btnAudit = CreateTabButton("✓  Auditar & Conferir no Windows", false);
+            Button btnAudit = CreateSecondaryButton("✓  Auditar & Conferir no Windows");
             btnAudit.Margin = new Thickness(8, 2, 2, 2);
             btnAudit.Click += async (s, e) => await ShowLiveVerificationAuditModalAsync(c);
             leftActBtns.Children.Add(btnAudit);
@@ -736,22 +771,55 @@ namespace LunarHubApp
             return root;
         }
 
+        private void ApplySearchFilter(string query)
+        {
+            string q = (query ?? "").Trim().ToLowerInvariant();
+            FilterTweakControllerRows(hwTweaksCtrl, q);
+            FilterTweakControllerRows(winTweaksCtrl, q);
+            FilterTweakControllerRows(coolingTweaksCtrl, q);
+
+            foreach (var fv in fixViews.Values)
+            {
+                if (fv.CardBorder == null) continue;
+                bool match = string.IsNullOrEmpty(q)
+                    || (fv.Title != null && fv.Title.ToLowerInvariant().Contains(q))
+                    || (fv.Subtitle != null && fv.Subtitle.ToLowerInvariant().Contains(q));
+                fv.CardBorder.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
+        private void FilterTweakControllerRows(TweakTabController c, string q)
+        {
+            if (c == null || c.RowBorders == null) return;
+            for (int i = 0; i < c.RowBorders.Count; i++)
+            {
+                Border row = c.RowBorders[i];
+                TweakDefinition d = row.Tag as TweakDefinition;
+                if (d == null) continue;
+                bool match = string.IsNullOrEmpty(q)
+                    || (d.Title != null && d.Title.ToLowerInvariant().Contains(q))
+                    || (d.Description != null && d.Description.ToLowerInvariant().Contains(q))
+                    || (d.Category != null && d.Category.ToLowerInvariant().Contains(q));
+                row.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
         // ==========================================
-        // REAL-TIME DETECTION OF ACTIVE TWEAKS & FIXES IN WINDOWS
+        // REAL-TIME DETECTION OF ACTIVE TWEAKS & FIXES
         // ==========================================
         private async Task RefreshLiveSystemStatesAsync(bool syncCheckboxesToActiveOrStandard)
         {
             Dictionary<string, bool> states = await Task.Run(() => DetectAllSystemTweakStates());
             liveSystemTweakStates = states;
 
-            UpdateControllerLiveBadges(hwTweaksCtrl, states, syncCheckboxesToActiveOrStandard);
-            UpdateControllerLiveBadges(winTweaksCtrl, states, syncCheckboxesToActiveOrStandard);
-            UpdateControllerLiveBadges(coolingTweaksCtrl, states, syncCheckboxesToActiveOrStandard);
+            UpdateControllerLiveBadges(hwTweaksCtrl, states, syncCheckboxesToActiveOrStandard, txtBadgeTweaks);
+            UpdateControllerLiveBadges(winTweaksCtrl, states, syncCheckboxesToActiveOrStandard, txtBadgeWindows);
+            UpdateControllerLiveBadges(coolingTweaksCtrl, states, syncCheckboxesToActiveOrStandard, txtBadgeCooling);
 
             await RefreshFixStatusesAsync();
         }
 
-        private void UpdateControllerLiveBadges(TweakTabController c, Dictionary<string, bool> states, bool syncCheckboxes)
+        private void UpdateControllerLiveBadges(TweakTabController c, Dictionary<string, bool> states, bool syncCheckboxes, TextBlock railBadge)
         {
             if (c == null) return;
             c.SuppressEvents = true;
@@ -772,25 +840,29 @@ namespace LunarHubApp
                     b.ToolTip = "Prova Real no Windows: " + proofText;
                     if (isActiveInOs)
                     {
-                        b.Background = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255));
-                        b.BorderBrush = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255));
+                        b.Background = BrOptimalTrack();
+                        b.BorderBrush = BrOptimal();
                         t.Text = "● ATIVO NO SISTEMA";
-                        t.Foreground = Brushes.White;
+                        t.Foreground = BrOptimal();
                     }
                     else
                     {
-                        b.Background = new SolidColorBrush(Color.FromArgb(12, 255, 255, 255));
-                        b.BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
+                        b.Background = BrSurfaceWell();
+                        b.BorderBrush = BorderLineBrush();
                         t.Text = "PADRÃO / INATIVO";
-                        t.Foreground = new SolidColorBrush(Color.FromRgb(125, 132, 150));
+                        t.Foreground = BrTextFaint();
                     }
                 }
 
                 if (syncCheckboxes && c.CheckBoxes.ContainsKey(d.Id))
                 {
-                    // Check the box if it's already active in Windows OR part of Standard package
                     c.CheckBoxes[d.Id].IsChecked = isActiveInOs || d.InStandard;
                 }
+            }
+
+            if (railBadge != null)
+            {
+                railBadge.Text = string.Format("{0}/{1}", activeInOsCount, c.Definitions.Count);
             }
 
             c.SuppressEvents = false;
@@ -801,21 +873,21 @@ namespace LunarHubApp
         {
             Border backdrop = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(225, 3, 4, 8)),
+                Background = FreezeBrush(225, 10, 10, 12),
                 CornerRadius = new CornerRadius(0, 0, 16, 16),
                 Visibility = Visibility.Collapsed
             };
 
             Border card = new Border
             {
-                Width = 820,
-                Height = 560,
+                Width = 840,
+                Height = 570,
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 CornerRadius = new CornerRadius(16),
-                Background = new SolidColorBrush(Color.FromRgb(10, 11, 18)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(120, 220, 232, 255)),
-                BorderThickness = new Thickness(1.2),
+                Background = BrSurfacePanel(),
+                BorderBrush = BrBentoRimBorder(),
+                BorderThickness = new Thickness(1),
                 Padding = new Thickness(24, 20, 24, 20)
             };
             card.Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 32, ShadowDepth = 4, Opacity = 0.95 };
@@ -829,10 +901,10 @@ namespace LunarHubApp
             DockPanel topBar = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
             TextBlock ttl = new TextBlock
             {
-                Text = "Auditoria Real do Windows • Prova de Funcionamento dos Tweaks",
-                FontSize = 17,
+                Text = "Auditoria Real do Windows • Prova de Funcionamento",
+                FontSize = 16.5,
                 FontWeight = FontWeights.Bold,
-                Foreground = WhiteGrad()
+                Foreground = BrTextPrimary()
             };
             DockPanel.SetDock(ttl, Dock.Left);
             topBar.Children.Add(ttl);
@@ -848,20 +920,14 @@ namespace LunarHubApp
             {
                 Text = "Lendo chaves reais do Registro (HKCU/HKLM), serviços e controlador de energia...",
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(155, 165, 188)),
+                Foreground = BrTextSecondary(),
                 Margin = new Thickness(0, 0, 0, 14)
             };
             Grid.SetRow(txtAuditSummary, 1);
             g.Children.Add(txtAuditSummary);
 
-            Border listBorder = new Border
-            {
-                CornerRadius = new CornerRadius(10),
-                Background = new SolidColorBrush(Color.FromArgb(180, 6, 7, 12)),
-                BorderBrush = BorderLineBrush(),
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(12, 8, 12, 8)
-            };
+            Border listBorder = CreateInnerWell(12);
+            listBorder.Padding = new Thickness(12, 8, 12, 8);
             ScrollViewer sv = new ScrollViewer
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -876,9 +942,9 @@ namespace LunarHubApp
             DockPanel bottomBar = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
             TextBlock note = new TextBlock
             {
-                Text = "Todos os valores acima foram lidos diretamente do sistema operacional neste exato segundo.",
+                Text = "Todos os valores acima foram lidos diretamente do sistema operacional.",
                 FontSize = 11.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(130, 138, 158)),
+                Foreground = BrTextFaint(),
                 VerticalAlignment = VerticalAlignment.Center
             };
             DockPanel.SetDock(note, Dock.Left);
@@ -920,13 +986,13 @@ namespace LunarHubApp
                 Border row = new Border
                 {
                     Padding = new Thickness(10, 8, 10, 8),
-                    CornerRadius = new CornerRadius(6),
-                    Background = isOn ? new SolidColorBrush(Color.FromArgb(14, 255, 255, 255)) : Brushes.Transparent,
+                    CornerRadius = new CornerRadius(8),
+                    Background = isOn ? BrSurfacePanel() : Brushes.Transparent,
                     Margin = new Thickness(0, 2, 0, 2)
                 };
 
                 Grid rg = new Grid();
-                rg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(82) });
+                rg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(86) });
                 rg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 rg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -934,8 +1000,9 @@ namespace LunarHubApp
                 {
                     Text = d.Category,
                     FontSize = 10,
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(125, 134, 156)),
+                    Foreground = BrTextFaint(),
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 Grid.SetColumn(cat, 0);
@@ -947,14 +1014,14 @@ namespace LunarHubApp
                     Text = d.Title,
                     FontSize = 12.5,
                     FontWeight = FontWeights.Bold,
-                    Foreground = Brushes.White
+                    Foreground = BrTextPrimary()
                 });
                 mid.Children.Add(new TextBlock
                 {
                     Text = "Prova no Sistema: " + proof,
-                    FontSize = 11,
-                    FontFamily = new FontFamily("Consolas"),
-                    Foreground = new SolidColorBrush(Color.FromRgb(170, 182, 208)),
+                    FontSize = 10.8,
+                    FontFamily = FontMono,
+                    Foreground = BrTextSecondary(),
                     Margin = new Thickness(0, 2, 0, 0)
                 });
                 Grid.SetColumn(mid, 1);
@@ -963,8 +1030,8 @@ namespace LunarHubApp
                 Border badge = new Border
                 {
                     CornerRadius = new CornerRadius(6),
-                    Background = new SolidColorBrush(Color.FromArgb(isOn ? (byte)38 : (byte)12, 255, 255, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(isOn ? (byte)130 : (byte)30, 255, 255, 255)),
+                    Background = isOn ? BrOptimalTrack() : BrSurfaceWell(),
+                    BorderBrush = isOn ? BrOptimal() : BorderLineBrush(),
                     BorderThickness = new Thickness(1),
                     Padding = new Thickness(9, 3, 9, 3),
                     VerticalAlignment = VerticalAlignment.Center
@@ -973,8 +1040,9 @@ namespace LunarHubApp
                 {
                     Text = isOn ? "✓ ATIVO & FUNCIONANDO" : "PADRÃO WINDOWS",
                     FontSize = 10,
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = isOn ? Brushes.White : new SolidColorBrush(Color.FromRgb(135, 142, 160))
+                    Foreground = isOn ? BrOptimal() : BrTextFaint()
                 };
                 Grid.SetColumn(badge, 2);
                 rg.Children.Add(badge);
@@ -1000,10 +1068,9 @@ namespace LunarHubApp
                 {
                     string tempDir = System.IO.Path.GetTempPath();
                     long bytes = 0;
-                    int files = 0;
                     foreach (string f in Directory.GetFiles(tempDir))
                     {
-                        try { bytes += new FileInfo(f).Length; files++; } catch (Exception ex) { Debug.WriteLine("UI.Tabs: " + ex.Message); }
+                        try { bytes += new FileInfo(f).Length; } catch (Exception ex) { Debug.WriteLine("UI.Tabs: " + ex.Message); }
                     }
                     double mb = bytes / (1024.0 * 1024.0);
                     int cleanStamp = Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\NTweaks", "fix_cleanTemp", 0) ?? 0);
@@ -1059,36 +1126,41 @@ namespace LunarHubApp
                 {
                     var fv = fixViews[kv.Key];
                     fv.BadgeText.Text = kv.Value;
-                    bool isDone = kv.Value.StartsWith("●");
-                    fv.BadgeBorder.Background = new SolidColorBrush(Color.FromArgb(isDone ? (byte)32 : (byte)14, 255, 255, 255));
-                    fv.BadgeBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(isDone ? (byte)100 : (byte)35, 255, 255, 255));
-                    fv.BadgeText.Foreground = isDone ? Brushes.White : new SolidColorBrush(Color.FromRgb(155, 162, 180));
+                    bool isDone = kv.Value.StartsWith("●") && !kv.Value.Contains("ATENÇÃO") && !kv.Value.Contains("INDISPONÍVEL");
+                    bool isWarn = kv.Value.Contains("ATENÇÃO") || kv.Value.Contains("ACUMULADOS");
+                    fv.BadgeBorder.Background = isDone ? BrOptimalTrack() : (isWarn ? BrWarningTrack() : BrSurfaceWell());
+                    fv.BadgeBorder.BorderBrush = isDone ? BrOptimal() : (isWarn ? BrWarning() : BorderLineBrush());
+                    fv.BadgeText.Foreground = isDone ? BrOptimal() : (isWarn ? BrWarning() : BrTextSecondary());
                 }
             }
         }
 
         private CheckBox CreateBulletCheckBox()
         {
-            string xaml = @"
+            if (cachedCheckBoxTemplate == null)
+            {
+                string xaml = @"
             <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                              xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
                              TargetType='CheckBox'>
-                <Border x:Name='box' Width='18' Height='18' CornerRadius='4'
-                        Background='#14FFFFFF' BorderBrush='#55FFFFFF' BorderThickness='1.2' Cursor='Hand'>
+                <Border x:Name='box' Width='18' Height='18' CornerRadius='5'
+                        Background='#121214' BorderBrush='#3A3A40' BorderThickness='1.2' Cursor='Hand'>
                     <TextBlock x:Name='chk' Text='✓' FontSize='11.5' FontWeight='ExtraBold'
-                               Foreground='#040406' HorizontalAlignment='Center' VerticalAlignment='Center'
+                               Foreground='#FFFFFFFF' HorizontalAlignment='Center' VerticalAlignment='Center'
                                Visibility='Collapsed'/>
                 </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property='IsChecked' Value='True'>
-                        <Setter TargetName='box' Property='Background' Value='#FFFFFFFF'/>
-                        <Setter TargetName='box' Property='BorderBrush' Value='#FFFFFFFF'/>
+                        <Setter TargetName='box' Property='Background' Value='#0EA5E9'/>
+                        <Setter TargetName='box' Property='BorderBrush' Value='#0EA5E9'/>
                         <Setter TargetName='chk' Property='Visibility' Value='Visible'/>
                     </Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate>";
+                cachedCheckBoxTemplate = (ControlTemplate)XamlReader.Parse(xaml);
+            }
 
-            return new CheckBox { Template = (ControlTemplate)XamlReader.Parse(xaml) };
+            return new CheckBox { Template = cachedCheckBoxTemplate };
         }
 
         private void SelectPresetPackage(TweakTabController c, string mode)
@@ -1131,7 +1203,7 @@ namespace LunarHubApp
             int selectedCount = c.CheckBoxes.Values.Count(x => x.IsChecked ?? false);
             int activeInSystemCount = c.Definitions.Count(d => liveSystemTweakStates.ContainsKey(d.Id) && liveSystemTweakStates[d.Id]);
             string pkgName = (mode == "standard") ? "Standard" : (mode == "advanced" ? "Avançado" : "Customizado");
-            c.TxtCount.Text = string.Format("{0} • {1} marcados ({2} já ativos no PC)", pkgName, selectedCount, activeInSystemCount);
+            c.TxtCount.Text = string.Format("{0} · {1} marcados ({2} ativos no PC)", pkgName, selectedCount, activeInSystemCount);
         }
 
         private async Task RunBatchOptimizationAsync(TweakTabController c)
@@ -1143,7 +1215,7 @@ namespace LunarHubApp
             c.TxtProgressPct.Text = "0%";
 
             double trackW = c.BarTrackGrid.ActualWidth;
-            if (trackW <= 10) trackW = 920;
+            if (trackW <= 10) trackW = 820;
 
             int total = c.Definitions.Count;
             int activeCount = 0;
@@ -1235,7 +1307,7 @@ namespace LunarHubApp
                             if (totalDisks == 0) return "WMI: nenhum disco retornado.";
                             return healthyDisks == totalDisks
                                 ? string.Format("WMI verificado: {0}/{1} disco(s) com status OK.", healthyDisks, totalDisks)
-                                : string.Format("Atenção WMI: {0}/{1} disco(s) com status OK — verifique a saúde dos discos.", healthyDisks, totalDisks);
+                                : string.Format("Atenção WMI: {0}/{1} disco(s) com status OK — verifique na aba Discos SMART.", healthyDisks, totalDisks);
                     }
                 }
                 catch (Exception ex) { Debug.WriteLine("UI.Tabs: " + ex.Message); }
@@ -1263,7 +1335,7 @@ namespace LunarHubApp
             txtDriverStep.Text = "Lendo peças instaladas e versões atuais de drivers...";
 
             double trackW = barDriverTrack.ActualWidth;
-            if (trackW <= 10) trackW = 920;
+            if (trackW <= 10) trackW = 820;
 
             for (int p = 1; p <= 35; p += 2)
             {
@@ -1298,8 +1370,8 @@ namespace LunarHubApp
 
             int updatesCount = detectedDrivers.Count(d => d.HasUpdate);
             txtDriverStep.Text = updatesCount > 0
-                ? string.Format("Busca online concluída • {0} peças analisadas ({1} atualizações disponíveis)", detectedDrivers.Count, updatesCount)
-                : string.Format("Busca online concluída • Todas as {0} peças do seu PC já estão na versão mais atualizada!", detectedDrivers.Count);
+                ? string.Format("Busca online concluída · {0} peças analisadas ({1} atualizações disponíveis)", detectedDrivers.Count, updatesCount)
+                : string.Format("Busca online concluída · Todas as {0} peças do seu PC estão atualizadas!", detectedDrivers.Count);
 
             RenderDriverScanList();
 
@@ -1318,7 +1390,7 @@ namespace LunarHubApp
                 {
                     Text = "Todos os drivers principais estão atualizados.",
                     FontSize = 12,
-                    Foreground = Brushes.White
+                    Foreground = BrTextPrimary()
                 });
                 return;
             }
@@ -1330,28 +1402,18 @@ namespace LunarHubApp
                 Border row = new Border
                 {
                     Padding = new Thickness(8, 8, 8, 8),
-                    CornerRadius = new CornerRadius(6),
+                    CornerRadius = new CornerRadius(8),
                     Background = Brushes.Transparent,
                     Cursor = Cursors.Hand
                 };
-                TranslateTransform rowSlide = new TranslateTransform(0, 0);
-                row.RenderTransform = rowSlide;
-                row.MouseEnter += (s, e) =>
-                {
-                    row.Background = new SolidColorBrush(Color.FromArgb(20, 210, 225, 255));
-                    AnimateDouble(rowSlide, TranslateTransform.XProperty, 4.0, 140);
-                };
-                row.MouseLeave += (s, e) =>
-                {
-                    row.Background = Brushes.Transparent;
-                    AnimateDouble(rowSlide, TranslateTransform.XProperty, 0.0, 160);
-                };
+                row.MouseEnter += (s, e) => row.Background = BrSurfacePanel();
+                row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
 
                 Grid g = new Grid();
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Checkbox
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Brand Logo
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(95) }); // Category
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Device & installed version
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) }); // Category
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Device
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Status badge
 
                 CheckBox cb = CreateBulletCheckBox();
@@ -1367,8 +1429,8 @@ namespace LunarHubApp
                     Width = 36,
                     Height = 36,
                     CornerRadius = new CornerRadius(8),
-                    Background = new SolidColorBrush(Color.FromArgb(20, 255, 255, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(55, 255, 255, 255)),
+                    Background = BrSurfacePanel(),
+                    BorderBrush = BorderLineBrush(),
                     BorderThickness = new Thickness(1),
                     Margin = new Thickness(0, 0, 12, 0),
                     VerticalAlignment = VerticalAlignment.Center,
@@ -1388,9 +1450,10 @@ namespace LunarHubApp
                 TextBlock catTxt = new TextBlock
                 {
                     Text = item.Category,
-                    FontSize = 10.5,
+                    FontSize = 10,
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(120, 126, 145)),
+                    Foreground = BrTextFaint(),
                     VerticalAlignment = VerticalAlignment.Center
                 };
                 Grid.SetColumn(catTxt, 2);
@@ -1399,17 +1462,17 @@ namespace LunarHubApp
                 StackPanel infoStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
                 TextBlock devTxt = new TextBlock
                 {
-                    Text = item.DeviceName + "  •  " + item.InstalledVersion,
-                    FontSize = 12.5,
+                    Text = item.DeviceName + "  ·  " + item.InstalledVersion,
+                    FontSize = 12.2,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = Brushes.White,
+                    Foreground = BrTextPrimary(),
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
                 TextBlock onlineTxt = new TextBlock
                 {
                     Text = item.OnlineTitle,
-                    FontSize = 11.5,
-                    Foreground = new SolidColorBrush(Color.FromRgb(145, 152, 170)),
+                    FontSize = 11.2,
+                    Foreground = BrTextSecondary(),
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
                 infoStack.Children.Add(devTxt);
@@ -1420,8 +1483,8 @@ namespace LunarHubApp
                 Border badge = new Border
                 {
                     CornerRadius = new CornerRadius(6),
-                    Background = new SolidColorBrush(Color.FromArgb(item.HasUpdate ? (byte)32 : (byte)14, 255, 255, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(item.HasUpdate ? (byte)90 : (byte)30, 255, 255, 255)),
+                    Background = item.HasUpdate ? BrAzureSubtle() : BrOptimalTrack(),
+                    BorderBrush = item.HasUpdate ? BrAzure() : BrOptimal(),
                     BorderThickness = new Thickness(1),
                     Padding = new Thickness(8, 3, 8, 3),
                     VerticalAlignment = VerticalAlignment.Center
@@ -1429,9 +1492,10 @@ namespace LunarHubApp
                 badge.Child = new TextBlock
                 {
                     Text = item.HasUpdate ? "ATUALIZAÇÃO DISPONÍVEL" : "ATUALIZADO",
-                    FontSize = 10,
+                    FontSize = 9.5,
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = item.HasUpdate ? Brushes.White : new SolidColorBrush(Color.FromRgb(145, 152, 168))
+                    Foreground = item.HasUpdate ? BrAzure() : BrOptimal()
                 };
                 Grid.SetColumn(badge, 4);
                 g.Children.Add(badge);
@@ -1444,7 +1508,7 @@ namespace LunarHubApp
                     driverResultsPanel.Children.Add(new Border
                     {
                         Height = 1,
-                        Background = new SolidColorBrush(Color.FromArgb(14, 255, 255, 255)),
+                        Background = BorderLineBrush(),
                         Margin = new Thickness(26, 1, 4, 1)
                     });
                 }
@@ -1468,9 +1532,8 @@ namespace LunarHubApp
             txtDriverPct.Text = "0%";
 
             double trackW = barDriverTrack.ActualWidth;
-            if (trackW <= 10) trackW = 920;
+            if (trackW <= 10) trackW = 820;
 
-            // Record versions BEFORE installation so we can prove the exact result AFTER
             var beforeVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var it in selected)
             {
@@ -1479,7 +1542,7 @@ namespace LunarHubApp
 
             int installedViaWu = 0;
             bool rebootRequired = false;
-            var proofLogs = new List<Tuple<string, string, string, bool>>(); // Device, Before->After, ProofDetail, ConfirmedOk
+            var proofLogs = new List<Tuple<string, string, string, bool>>();
             var itemInstallSucceeded = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
 
             bool hasWuItems = selected.Any(x => x.ActionType == "wu_install");
@@ -1549,7 +1612,6 @@ namespace LunarHubApp
                 }
             }
 
-            // Step 3 (85% -> 100%): Real Post-Install Audit directly from Windows Signed Driver Store & Microsoft Update Server
             txtDriverStep.Text = "Auditando versões finais no Driver Store do Windows para comprovar atualização...";
             int remainingPendingWu = 0;
             var liveVersionsNow = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -1599,14 +1661,14 @@ namespace LunarHubApp
                 item.InstalledVersion = afterVer;
                 item.HasUpdate = !confirmedOk;
                 item.OnlineTitle = confirmedOk
-                    ? string.Format("✓ Confirmado no Windows ({0}) • {1}", verifiedStamp,
+                    ? string.Format("✓ Confirmado no Windows ({0}) · {1}", verifiedStamp,
                         changed ? ("Atualizado de " + beforeVer + " → " + afterVer) : ("Versão confirmada: " + afterVer))
-                    : string.Format("⚠ Falha ou não confirmado ({0}) • Instalado: {1}", verifiedStamp, afterVer);
+                    : string.Format("⚠ Falha ou não confirmado ({0}) · Instalado: {1}", verifiedStamp, afterVer);
 
                 proofLogs.Add(Tuple.Create(
                     item.DeviceName,
                     changed ? (beforeVer + "  →  " + afterVer) : (confirmedOk ? (afterVer + " (Confirmada)") : (afterVer + " (Sem alteração / Falha)")),
-                    string.Format("Driver Store WHQL verificado às {0} • Pendências no Windows Update: {1}", verifiedStamp, remainingPendingWu),
+                    string.Format("Driver Store WHQL verificado às {0} · Pendências no Windows Update: {1}", verifiedStamp, remainingPendingWu),
                     confirmedOk));
             }
 
@@ -1620,7 +1682,7 @@ namespace LunarHubApp
             barDriverFill.Width = trackW;
 
             txtDriverStep.Text = string.Format(
-                "Auditoria pós-instalação ({0}) • {1}/{2} confirmado(s) • {3} pendências no servidor Microsoft",
+                "Auditoria pós-instalação ({0}) · {1}/{2} confirmado(s) · {3} pendências no servidor Microsoft",
                 verifiedStamp, confirmedCount, selected.Count, remainingPendingWu);
 
             RenderDriverScanList();
@@ -1645,19 +1707,19 @@ namespace LunarHubApp
             auditRowsStack.Children.Clear();
 
             txtAuditSummary.Text = string.Format(
-                "Comprovante Real Pós-Instalação ({0}) • {1} driver(s) verificados no Windows Driver Store • Pendências no servidor Microsoft: {2}{3}",
+                "Comprovante Real Pós-Instalação ({0}) · {1} driver(s) verificados no Windows Driver Store · Pendências no servidor Microsoft: {2}{3}",
                 verifiedStamp,
                 proofLogs.Count,
                 remainingPendingWu,
-                rebootRequired ? " • Reinicialização recomendada" : " • Pronto para uso imediato");
+                rebootRequired ? " · Reinicialização recomendada" : " · Pronto para uso imediato");
 
             foreach (var log in proofLogs)
             {
                 Border row = new Border
                 {
                     Padding = new Thickness(12, 10, 12, 10),
-                    CornerRadius = new CornerRadius(8),
-                    Background = new SolidColorBrush(Color.FromArgb(18, 255, 255, 255)),
+                    CornerRadius = new CornerRadius(10),
+                    Background = BrSurfacePanel(),
                     BorderBrush = BorderLineBrush(),
                     BorderThickness = new Thickness(1),
                     Margin = new Thickness(0, 3, 0, 3)
@@ -1667,8 +1729,8 @@ namespace LunarHubApp
                 Border badge = new Border
                 {
                     CornerRadius = new CornerRadius(6),
-                    Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255)),
+                    Background = log.Item4 ? BrOptimalTrack() : BrWarningTrack(),
+                    BorderBrush = log.Item4 ? BrOptimal() : BrWarning(),
                     BorderThickness = new Thickness(1),
                     Padding = new Thickness(9, 4, 9, 4),
                     VerticalAlignment = VerticalAlignment.Center
@@ -1677,8 +1739,9 @@ namespace LunarHubApp
                 {
                     Text = log.Item4 ? "✓ CONFIRMADO NO WINDOWS" : "⚠ FALHA / NÃO CONFIRMADO",
                     FontSize = 10,
+                    FontFamily = FontMono,
                     FontWeight = FontWeights.Bold,
-                    Foreground = Brushes.White
+                    Foreground = log.Item4 ? BrOptimal() : BrWarning()
                 };
                 DockPanel.SetDock(badge, Dock.Right);
                 dp.Children.Add(badge);
@@ -1689,20 +1752,21 @@ namespace LunarHubApp
                     Text = log.Item1,
                     FontSize = 13,
                     FontWeight = FontWeights.Bold,
-                    Foreground = Brushes.White
+                    Foreground = BrTextPrimary()
                 });
                 sp.Children.Add(new TextBlock
                 {
                     Text = "Versão Confirmada: " + log.Item2,
-                    FontSize = 11.8,
-                    Foreground = new SolidColorBrush(Color.FromRgb(215, 224, 245)),
+                    FontSize = 11.5,
+                    FontFamily = FontMono,
+                    Foreground = BrTextSecondary(),
                     Margin = new Thickness(0, 2, 0, 0)
                 });
                 sp.Children.Add(new TextBlock
                 {
                     Text = log.Item3,
                     FontSize = 10.8,
-                    Foreground = new SolidColorBrush(Color.FromRgb(145, 155, 178)),
+                    Foreground = BrTextFaint(),
                     Margin = new Thickness(0, 2, 0, 0)
                 });
                 dp.Children.Add(sp);
