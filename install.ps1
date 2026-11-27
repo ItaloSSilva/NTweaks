@@ -2,6 +2,8 @@
 param(
     [string]$SourceDir = "",
     [string]$RepoZipUrl = "https://github.com/ItaloSSilva/NTweaks/archive/refs/heads/main.zip",
+    [string]$ReleaseExeUrl = "https://github.com/ItaloSSilva/NTweaks/releases/latest/download/NTweaks.exe",
+    [string]$ReleaseIcoUrl = "https://github.com/ItaloSSilva/NTweaks/releases/latest/download/NTweaks.ico",
     [switch]$NoLaunch
 )
 
@@ -21,10 +23,27 @@ try {
     if ([string]::IsNullOrWhiteSpace($SourceDir) -or -not (Test-Path (Join-Path $SourceDir "NTweaks.exe"))) {
         Write-Host ""
         Write-Host "  === NTweaks :: Instalacao Automatica ===" -ForegroundColor Cyan
-        Write-Host "  [1/3] Baixando codigo-fonte do GitHub..." -ForegroundColor Gray
-
         $tempRoot = Join-Path $env:TEMP ("NTweaks_iex_" + [Guid]::NewGuid().ToString("N"))
         New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
+
+        # Preferred: fixed GitHub Release binary (consistent SHA-256, no local compile)
+        Write-Host "  [1/3] Baixando binario oficial da ultima Release..." -ForegroundColor Gray
+        $relDir = Join-Path $tempRoot "release"
+        New-Item -ItemType Directory -Path $relDir -Force | Out-Null
+        try {
+            Invoke-WebRequest -Uri $ReleaseExeUrl -OutFile (Join-Path $relDir "NTweaks.exe") -UseBasicParsing
+            Invoke-WebRequest -Uri $ReleaseIcoUrl -OutFile (Join-Path $relDir "NTweaks.ico") -UseBasicParsing
+            $SourceDir = $relDir
+            $exeHash = (Get-FileHash -Path (Join-Path $relDir "NTweaks.exe") -Algorithm SHA256).Hash
+            Write-Host "  [OK] Release baixada. SHA256: $exeHash" -ForegroundColor Green
+        } catch {
+            Write-Host "  [!] Release nao encontrada; compilando a partir do codigo-fonte..." -ForegroundColor Yellow
+            $SourceDir = ""
+        }
+    }
+
+    if ([string]::IsNullOrWhiteSpace($SourceDir) -or -not (Test-Path (Join-Path $SourceDir "NTweaks.exe"))) {
+        Write-Host "  [1/3] Baixando codigo-fonte do GitHub..." -ForegroundColor Gray
         $zipPath = Join-Path $tempRoot "repo.zip"
 
         Invoke-WebRequest -Uri $RepoZipUrl -OutFile $zipPath -UseBasicParsing

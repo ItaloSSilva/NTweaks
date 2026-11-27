@@ -22,7 +22,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubus
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SmokeTest
 ```
 
+## Segurança, SHA-256 & Releases
+
+- **Verificar o download:** cada Release no GitHub traz `NTweaks.exe`, `NTweaks.ico` e `SHA256SUMS.txt`. Compare com:
+  ```powershell
+  (Get-FileHash .\NTweaks.exe -Algorithm SHA256).Hash
+  Get-Content .\SHA256SUMS.txt
+  ```
+  Os valores devem ser idênticos. O instalador (`install.ps1`) tenta primeiro baixar o binário da Release e exibe o SHA-256; se não houver Release, compila a partir do código-fonte.
+- **SmartScreen/Defender:** utilitários open-source sem assinatura digital e sem reputação acumulada podem acionar o SmartScreen ou heurísticas do Defender (falso positivo), especialmente por consultarem WMI e alterarem configurações do sistema. O código-fonte é público e auditável.
+- **Falso positivo:** envie o hash fixo da Release à Microsoft: https://www.microsoft.com/en-us/wdsi/filesubmission
+
 ## Estrutura
+
+- `src/AssemblyInfo.cs` — metadados do assembly (versão, empresa, copyright)
+- `NTweaks.manifest` — manifesto Windows (asInvoker, Windows 10/11, DPI PerMonitorV2)
+- `.github/workflows/release.yml` — build, SHA256SUMS e publicação de Release em tags `v*`
 
 - `NTweaks.cs` — shell WPF, loop 120 FPS, mascote Luna IA e helpers de UI
 - `src/Hardware.cs` — coleta WMI, GPU dedicada/integrada e VRAM 64-bit

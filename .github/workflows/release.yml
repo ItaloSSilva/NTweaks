@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and smoke test
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -SmokeTest
+
+      - name: Generate SHA256SUMS.txt
+        shell: powershell
+        run: |
+          $lines = foreach ($f in "NTweaks.exe", "NTweaks.ico") {
+            $h = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$h  $f"
+          }
+          $lines | Set-Content -Path SHA256SUMS.txt -Encoding ASCII
+          Get-Content SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            NTweaks.exe
+            NTweaks.ico
+            SHA256SUMS.txt

@@ -33,7 +33,14 @@ if (-not $sources -or $sources.Count -eq 0) {
 }
 
 Write-Host "[build.ps1] Compiling NTweaks.exe from $($sources.Count) source file(s)..."
+$manifestPath = Join-Path $rootDir "NTweaks.manifest"
+$manifestArg = @()
+if (Test-Path $manifestPath) {
+    $manifestArg = @("/win32manifest:`"$manifestPath`"")
+}
+
 & $csc /nologo /optimize+ /target:winexe /win32icon:"$iconPath" /out:"$outExe" `
+    $manifestArg `
     (Join-Path $wpfDir "PresentationFramework.dll" | ForEach-Object { "/r:$_" }) `
     (Join-Path $wpfDir "PresentationCore.dll" | ForEach-Object { "/r:$_" }) `
     (Join-Path $wpfDir "WindowsBase.dll" | ForEach-Object { "/r:$_" }) `
@@ -48,6 +55,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "[build.ps1] Build succeeded: $outExe"
+Write-Host "[build.ps1] SHA256: $((Get-FileHash -Path $outExe -Algorithm SHA256).Hash)"
 
 if ($SmokeTest) {
     $smokeSrc = Join-Path $rootDir "tests\SmokeTest.cs"
