@@ -767,19 +767,24 @@ namespace LunarHubApp
                 else if (win32Status.Equals("Degraded", StringComparison.OrdinalIgnoreCase)) status = "Alerta";
             }
 
-            // 3. Escalate based on PredictFailure or critical SMART attributes (05/C5/C6)
+            // 3. Escalate based on PredictFailure or critical SMART attributes
+            // Note: ATA/SATA IDs 05/C5/C6 are bad-sector counters; on NVMe, ID 05 is Percentage Used (wear %) and already has its own attr.Status.
+            bool isNvme = string.Equals(info.InterfaceType, "NVMe", StringComparison.OrdinalIgnoreCase);
             bool hasCriticalAttr = false;
             bool hasWarningAttr = false;
             foreach (SmartAttributeRow attr in info.Attributes)
             {
-                if (attr.IdHex == "C5" || attr.IdHex == "C6")
+                if (!isNvme)
                 {
-                    if (attr.RawValue > 0) hasCriticalAttr = true;
-                }
-                else if (attr.IdHex == "05")
-                {
-                    if (attr.RawValue > 10) hasCriticalAttr = true;
-                    else if (attr.RawValue > 0) hasWarningAttr = true;
+                    if (attr.IdHex == "C5" || attr.IdHex == "C6")
+                    {
+                        if (attr.RawValue > 0) hasCriticalAttr = true;
+                    }
+                    else if (attr.IdHex == "05")
+                    {
+                        if (attr.RawValue > 10) hasCriticalAttr = true;
+                        else if (attr.RawValue > 0) hasWarningAttr = true;
+                    }
                 }
 
                 if (attr.Status == "Crítico") hasCriticalAttr = true;
