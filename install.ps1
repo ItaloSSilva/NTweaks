@@ -142,7 +142,19 @@ try {
     Write-Host "  [OK] Atalhos criados na Area de Trabalho e Menu Iniciar." -ForegroundColor Green
 
     if (-not $NoLaunch) {
-        Start-Process -FilePath $dstExe -WorkingDirectory $installDir
+        try {
+            Start-Process -FilePath $dstExe -WorkingDirectory $installDir
+        }
+        catch {
+            Write-Host ""
+            Write-Host "  [AVISO] O Windows bloqueou a abertura automatica do NTweaks.exe." -ForegroundColor Yellow
+            Write-Host "  Motivo provavel: Controle Inteligente de Aplicativos (Smart App Control) do Windows 11" -ForegroundColor Gray
+            Write-Host "  bloqueando executaveis open-source sem certificado pago de assinatura digital." -ForegroundColor Gray
+            Write-Host "  O codigo-fonte completo e o SHA-256 oficial estao disponiveis para auditoria em:" -ForegroundColor Gray
+            Write-Host "  https://github.com/ItaloSSilva/NTweaks" -ForegroundColor Cyan
+            Write-Host "  Detalhe do sistema: $($_.Exception.Message)" -ForegroundColor DarkGray
+            Write-Host ""
+        }
     }
 }
 finally {
