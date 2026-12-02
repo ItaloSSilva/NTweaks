@@ -113,6 +113,7 @@ namespace LunarHubApp
         private Panel tabAuditoria;
         private Panel tabParagon;
         private Panel tabAppsHistory;
+        private Panel tabStorage;
 
         private Grid tweaksHostGrid;
         private Grid windowsHostGrid;
@@ -130,6 +131,7 @@ namespace LunarHubApp
         private TextBlock txtBadgeAudit;
         private TextBlock txtBadgeParagon;
         private TextBlock txtBadgeHistory;
+        private TextBlock txtBadgeStorage;
         private TextBox txtQuickSearch;
         private TextBlock txtSearchPlaceholder;
         private TextBlock txtSearchClearHint;
@@ -905,6 +907,7 @@ namespace LunarHubApp
             TextBlock lblDummy;
             navList.Children.Add(CreateRailNavItem(0, "Sistema", "SYS", true, out lblDummy, out txtBadgeSistema));
             navList.Children.Add(CreateRailNavItem(1, "Discos SMART", "--", false, out lblDummy, out txtBadgeSmart));
+            navList.Children.Add(CreateRailNavItem(9, "Armazenamento", "GB", false, out lblDummy, out txtBadgeStorage));
             navList.Children.Add(CreateRailNavItem(2, "Tweaks", "0/0", false, out txtNavTweaksLabel, out txtBadgeTweaks));
             navList.Children.Add(CreateRailNavItem(3, "Windows", "0/0", false, out txtNavWindowsLabel, out txtBadgeWindows));
             navList.Children.Add(CreateRailNavItem(4, "Resfriamento", "0/0", false, out lblDummy, out txtBadgeCooling));
@@ -1004,6 +1007,7 @@ namespace LunarHubApp
             tabAuditoria = BuildAuditoriaLabTab();
             tabParagon = BuildParagonGamesTab();
             tabAppsHistory = BuildAppsAndHistoryTab();
+            tabStorage = BuildStorageAnalyzerTab();
 
             tabSmartDisk.Visibility = Visibility.Collapsed;
             tabTweaks.Visibility = Visibility.Collapsed;
@@ -1013,6 +1017,7 @@ namespace LunarHubApp
             tabAuditoria.Visibility = Visibility.Collapsed;
             tabParagon.Visibility = Visibility.Collapsed;
             tabAppsHistory.Visibility = Visibility.Collapsed;
+            tabStorage.Visibility = Visibility.Collapsed;
 
             pagesHost.Children.Add(tabSistema);
             pagesHost.Children.Add(tabSmartDisk);
@@ -1023,6 +1028,7 @@ namespace LunarHubApp
             pagesHost.Children.Add(tabAuditoria);
             pagesHost.Children.Add(tabParagon);
             pagesHost.Children.Add(tabAppsHistory);
+            pagesHost.Children.Add(tabStorage);
 
             mainScrollViewer.Content = pagesHost;
             contentArea.Children.Add(mainScrollViewer);
@@ -2285,6 +2291,7 @@ namespace LunarHubApp
             tabAuditoria.Visibility = (index == 6) ? Visibility.Visible : Visibility.Collapsed;
             tabParagon.Visibility = (index == 7) ? Visibility.Visible : Visibility.Collapsed;
             tabAppsHistory.Visibility = (index == 8) ? Visibility.Visible : Visibility.Collapsed;
+            tabStorage.Visibility = (index == 9) ? Visibility.Visible : Visibility.Collapsed;
 
             UpdateRailNavVisuals(index);
 
@@ -2298,7 +2305,8 @@ namespace LunarHubApp
                                 : (index == 5) ? (UIElement)tabFixes
                                 : (index == 6) ? (UIElement)tabAuditoria
                                 : (index == 7) ? (UIElement)tabParagon
-                                : (UIElement)tabAppsHistory;
+                                : (index == 8) ? (UIElement)tabAppsHistory
+                                : (UIElement)tabStorage;
             AnimateElementEntrance(activeTab);
 
             if (index == 1 && !smartDisksLoadedOnce)
@@ -2323,6 +2331,10 @@ namespace LunarHubApp
                     appsHistoryLoadedOnce = true;
                     var _bloatTask = RefreshBloatwareUiAsync(null);
                 }
+            }
+            else if (index == 9 && !storageTabLoadedOnce)
+            {
+                var _storageTask = RefreshStorageAnalysisAsync(false);
             }
         }
 

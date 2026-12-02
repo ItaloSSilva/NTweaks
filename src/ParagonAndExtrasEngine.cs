@@ -134,7 +134,7 @@ namespace LunarHubApp
 
     public partial class LunarWindow
     {
-        private const string CurrentAppVersion = "2.1.0";
+        private const string CurrentAppVersion = "2.2.0";
 
         // Auto-Overdrive Game Monitor state
         private DispatcherTimer gameAutoMonitorTimer;
