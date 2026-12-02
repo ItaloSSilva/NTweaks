@@ -839,7 +839,7 @@ namespace LunarHubApp
                     "Remove telemetria, áudio HDMI não usado e resíduos de drivers antigos que causam micro-stutter.",
                     "Pacotes completos da NVIDIA/AMD instalam serviços de telemetria e overlays extras que competem com o frame-time dos jogos.",
                     "Use DDU em Modo de Segurança ao trocar de GPU ou instale apenas Driver de Vídeo + PhysX sem telemetria.",
-                    "Dica Paragon Core"),
+                    "Dica Modo PRO"),
                 new ParagonTipItem(
                     "INPUT",
                     "Polling Rate do Mouse (1000 Hz) & Monitor no Hz Máximo",
@@ -851,7 +851,7 @@ namespace LunarHubApp
                     "WINDOWS",
                     "Testar HAGS (Agendamento de GPU) por Jogo",
                     "HAGS melhora Frame Generation/DX12, mas em algumas GPUs antigas pode oscilar 1% lows.",
-                    "O Paragon recomenda testar HAGS ligado vs. desligado em jogos competitivos (Valorant/CS2/Fortnite) e manter o que der melhor frametime.",
+                    "No Modo PRO, recomenda-se testar HAGS ligado vs. desligado em jogos competitivos (Valorant/CS2/Fortnite) e manter o que der melhor frametime.",
                     "Você pode alternar o HAGS diretamente na aba 'Tweaks' do NTweaks e reiniciar o PC para comparar.",
                     "Configurável no NTweaks")
             };

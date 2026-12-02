@@ -105,7 +105,7 @@ namespace LunarHubApp
             gHead.Children.Add(gHeadBtns);
 
             StackPanel gTitles = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };
-            gTitles.Children.Add(CreateLabel("PARAGON GAME PROFILES · AUTO-OVERDRIVE"));
+            gTitles.Children.Add(CreateLabel("MODO PRO · PERFIS DE JOGO & AUTO-OVERDRIVE"));
             gTitles.Children.Add(CreateValueTitle("Perfis Automáticos por Jogo"));
             txtGameAutoStatus = new TextBlock
             {
@@ -305,22 +305,22 @@ namespace LunarHubApp
             Border extrasCard = CreateCard();
             extrasCard.Margin = new Thickness(0, 4, 0, 10);
             StackPanel extrasSp = new StackPanel();
-            extrasSp.Children.Add(CreateLabel("PARAGON EXTRAS · ENERGIA & INTEGRIDADE"));
+            extrasSp.Children.Add(CreateLabel("MODO PRO · ENERGIA & INTEGRIDADE"));
             extrasSp.Children.Add(CreateValueTitle("Ferramentas Avançadas de Performance"));
 
             WrapPanel extraBtns = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-            Button btnApexPlan = CreateActionButton("Ativar Plano Apex / Desempenho Máximo");
+            Button btnApexPlan = CreateActionButton("Ativar Plano PRO / Desempenho Máximo");
             btnApexPlan.Width = 265;
             btnApexPlan.Height = 36;
             btnApexPlan.Margin = new Thickness(0, 0, 10, 8);
             btnApexPlan.Click += async (s, e) =>
             {
                 btnApexPlan.IsEnabled = false;
-                btnApexPlan.Content = "Aplicando Plano Apex...";
+                btnApexPlan.Content = "Aplicando Plano PRO...";
                 bool ok = await UnlockAndActivateApexPowerPlanAsync();
                 btnApexPlan.IsEnabled = true;
-                btnApexPlan.Content = "Ativar Plano Apex / Desempenho Máximo";
-                ShowToast(ok ? "Plano Apex (Ultimate Performance + USB/PCIe sem suspensão) ativado!" : "Execute como Administrador para ativar o Plano Apex.");
+                btnApexPlan.Content = "Ativar Plano PRO / Desempenho Máximo";
+                ShowToast(ok ? "Plano PRO (Ultimate Performance + USB/PCIe sem suspensão) ativado!" : "Execute como Administrador para ativar o Plano PRO.");
             };
 
             Button btnSfcDism = CreateSecondaryButton("Reparar Integridade (DISM + SFC)");
@@ -352,7 +352,7 @@ namespace LunarHubApp
             Border tipsCard = CreateCard();
             tipsCard.Margin = new Thickness(0, 0, 0, 6);
             StackPanel tipsSp = new StackPanel();
-            tipsSp.Children.Add(CreateLabel("GUIA ESPECIALISTA PARAGON · BIOS, GPU & INPUT"));
+            tipsSp.Children.Add(CreateLabel("GUIA ESPECIALISTA MODO PRO · BIOS, GPU & INPUT"));
             tipsSp.Children.Add(CreateValueTitle("Checklist de Otimização Manual (Clique no '?' para ver como fazer)"));
             paragonTipsStack = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
             RenderParagonTipsList();

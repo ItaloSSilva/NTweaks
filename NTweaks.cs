@@ -910,7 +910,7 @@ namespace LunarHubApp
             navList.Children.Add(CreateRailNavItem(4, "Resfriamento", "0/0", false, out lblDummy, out txtBadgeCooling));
             navList.Children.Add(CreateRailNavItem(5, "Fixes", "6", false, out lblDummy, out txtBadgeFixes));
             navList.Children.Add(CreateRailNavItem(6, "Auditoria", "7", false, out lblDummy, out txtBadgeAudit));
-            navList.Children.Add(CreateRailNavItem(7, "Paragon & Jogos", "PRO", false, out lblDummy, out txtBadgeParagon));
+            navList.Children.Add(CreateRailNavItem(7, "Modo PRO", "PRO", false, out lblDummy, out txtBadgeParagon));
             navList.Children.Add(CreateRailNavItem(8, "Apps & Histórico", "LOG", false, out lblDummy, out txtBadgeHistory));
 
             Grid.SetRow(navList, 1);
