@@ -683,6 +683,7 @@ namespace LunarHubApp
                 try
                 {
                     Registry.SetValue(@"HKEY_CURRENT_USER\Software\NTweaks", id, enable ? 1 : 0, RegistryValueKind.DWord);
+                    RecordTweakChange(id, enable);
                 }
                 catch (Exception ex)
                 {

@@ -29,6 +29,9 @@ namespace LunarHubApp
             DockPanel vaultDock = new DockPanel();
 
             StackPanel vaultBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            Button btnCopySpecsTop = CreateSecondaryButton("Copiar Specs");
+            btnCopySpecsTop.Margin = new Thickness(0, 0, 8, 0);
+            btnCopySpecsTop.Click += (s, e) => CopyDiagnosticReportToClipboard();
             Button btnExportReg = CreateSecondaryButton("Salvar Backup");
             btnExportReg.Click += async (s, e) => await CreateRegistryBackupVaultAsync(btnExportReg);
             Button btnCreateRestore = CreateActionButton("Criar Ponto de Restauração");
@@ -36,6 +39,7 @@ namespace LunarHubApp
             btnCreateRestore.Height = 36;
             btnCreateRestore.Margin = new Thickness(8, 0, 0, 0);
             btnCreateRestore.Click += async (s, e) => await CreateWindowsRestorePointAsync(btnCreateRestore);
+            vaultBtns.Children.Add(btnCopySpecsTop);
             vaultBtns.Children.Add(btnExportReg);
             vaultBtns.Children.Add(btnCreateRestore);
             DockPanel.SetDock(vaultBtns, Dock.Right);

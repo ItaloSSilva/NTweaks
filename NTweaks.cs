@@ -111,6 +111,8 @@ namespace LunarHubApp
         private Panel tabResfriamento;
         private Panel tabFixes;
         private Panel tabAuditoria;
+        private Panel tabParagon;
+        private Panel tabAppsHistory;
 
         private Grid tweaksHostGrid;
         private Grid windowsHostGrid;
@@ -126,6 +128,8 @@ namespace LunarHubApp
         private TextBlock txtBadgeCooling;
         private TextBlock txtBadgeFixes;
         private TextBlock txtBadgeAudit;
+        private TextBlock txtBadgeParagon;
+        private TextBlock txtBadgeHistory;
         private TextBox txtQuickSearch;
         private TextBlock txtSearchPlaceholder;
         private TextBlock txtSearchClearHint;
@@ -350,6 +354,7 @@ namespace LunarHubApp
                 {
                     StartAmbientRenderLoop();
                     await RunStartupIdentificationAsync();
+                    var _updTask = CheckAndShowAutoUpdaterPillAsync();
                 }
                 catch (Exception ex)
                 {
@@ -366,6 +371,7 @@ namespace LunarHubApp
                 }
                 if (telemetryTimer != null) telemetryTimer.Stop();
                 if (toastTimer != null) toastTimer.Stop();
+                if (gameAutoMonitorTimer != null) gameAutoMonitorTimer.Stop();
             };
         }
 
@@ -737,8 +743,37 @@ namespace LunarHubApp
             Grid.SetColumn(sysMetaPill, 1);
             topBarGrid.Children.Add(sysMetaPill);
 
-            // Right: 32x32 Squircle Window Controls
+            // Right: Auto-Updater Pill + 32x32 Squircle Window Controls
             StackPanel winBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+
+            updatePillBorder = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Background = BrNavActiveBg(),
+                BorderBrush = BrAzure(),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 4, 10, 4),
+                Margin = new Thickness(0, 0, 10, 0),
+                Cursor = Cursors.Hand,
+                Visibility = Visibility.Collapsed,
+                ToolTip = "Clique para abrir a nova Release oficial no GitHub"
+            };
+            txtUpdatePillLabel = new TextBlock
+            {
+                Text = "Atualização disponível",
+                FontSize = 10.5,
+                FontFamily = FontMono,
+                FontWeight = FontWeights.Bold,
+                Foreground = BrAzure()
+            };
+            updatePillBorder.Child = txtUpdatePillLabel;
+            updatePillBorder.MouseLeftButtonUp += (s, e) =>
+            {
+                try { Process.Start(new ProcessStartInfo(latestReleaseUrl) { UseShellExecute = true }); }
+                catch (Exception ex) { Debug.WriteLine("OpenReleaseUrl: " + ex.Message); }
+            };
+            winBtns.Children.Add(updatePillBorder);
+
             Button btnMin = CreateWindowButton("—", false);
             btnMin.Click += (s, e) => WindowState = WindowState.Minimized;
             Button btnMax = CreateWindowButton("▢", false);
@@ -875,6 +910,8 @@ namespace LunarHubApp
             navList.Children.Add(CreateRailNavItem(4, "Resfriamento", "0/0", false, out lblDummy, out txtBadgeCooling));
             navList.Children.Add(CreateRailNavItem(5, "Fixes", "6", false, out lblDummy, out txtBadgeFixes));
             navList.Children.Add(CreateRailNavItem(6, "Auditoria", "7", false, out lblDummy, out txtBadgeAudit));
+            navList.Children.Add(CreateRailNavItem(7, "Paragon & Jogos", "PRO", false, out lblDummy, out txtBadgeParagon));
+            navList.Children.Add(CreateRailNavItem(8, "Apps & Histórico", "LOG", false, out lblDummy, out txtBadgeHistory));
 
             Grid.SetRow(navList, 1);
             railGrid.Children.Add(navList);
@@ -965,6 +1002,8 @@ namespace LunarHubApp
             tabResfriamento = coolingHostGrid;
             tabFixes = BuildFixesTab();
             tabAuditoria = BuildAuditoriaLabTab();
+            tabParagon = BuildParagonGamesTab();
+            tabAppsHistory = BuildAppsAndHistoryTab();
 
             tabSmartDisk.Visibility = Visibility.Collapsed;
             tabTweaks.Visibility = Visibility.Collapsed;
@@ -972,6 +1011,8 @@ namespace LunarHubApp
             tabResfriamento.Visibility = Visibility.Collapsed;
             tabFixes.Visibility = Visibility.Collapsed;
             tabAuditoria.Visibility = Visibility.Collapsed;
+            tabParagon.Visibility = Visibility.Collapsed;
+            tabAppsHistory.Visibility = Visibility.Collapsed;
 
             pagesHost.Children.Add(tabSistema);
             pagesHost.Children.Add(tabSmartDisk);
@@ -980,6 +1021,8 @@ namespace LunarHubApp
             pagesHost.Children.Add(tabResfriamento);
             pagesHost.Children.Add(tabFixes);
             pagesHost.Children.Add(tabAuditoria);
+            pagesHost.Children.Add(tabParagon);
+            pagesHost.Children.Add(tabAppsHistory);
 
             mainScrollViewer.Content = pagesHost;
             contentArea.Children.Add(mainScrollViewer);
@@ -2240,6 +2283,8 @@ namespace LunarHubApp
             tabResfriamento.Visibility = (index == 4) ? Visibility.Visible : Visibility.Collapsed;
             tabFixes.Visibility = (index == 5) ? Visibility.Visible : Visibility.Collapsed;
             tabAuditoria.Visibility = (index == 6) ? Visibility.Visible : Visibility.Collapsed;
+            tabParagon.Visibility = (index == 7) ? Visibility.Visible : Visibility.Collapsed;
+            tabAppsHistory.Visibility = (index == 8) ? Visibility.Visible : Visibility.Collapsed;
 
             UpdateRailNavVisuals(index);
 
@@ -2251,7 +2296,9 @@ namespace LunarHubApp
                                 : (index == 3) ? (UIElement)tabWindows
                                 : (index == 4) ? (UIElement)tabResfriamento
                                 : (index == 5) ? (UIElement)tabFixes
-                                : (UIElement)tabAuditoria;
+                                : (index == 6) ? (UIElement)tabAuditoria
+                                : (index == 7) ? (UIElement)tabParagon
+                                : (UIElement)tabAppsHistory;
             AnimateElementEntrance(activeTab);
 
             if (index == 1 && !smartDisksLoadedOnce)
@@ -2261,6 +2308,21 @@ namespace LunarHubApp
             else if (index == 6)
             {
                 var _auditTask = RefreshAllAuditLabModulesAsync();
+            }
+            else if (index == 7 && !paragonTabLoadedOnce)
+            {
+                paragonTabLoadedOnce = true;
+                RenderParagonTipsList();
+                var _batTask = RefreshBatteryHealthUiAsync(false);
+            }
+            else if (index == 8)
+            {
+                RefreshHistoryListUi();
+                if (!appsHistoryLoadedOnce)
+                {
+                    appsHistoryLoadedOnce = true;
+                    var _bloatTask = RefreshBloatwareUiAsync(null);
+                }
             }
         }
 
