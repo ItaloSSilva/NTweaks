@@ -32,6 +32,7 @@ namespace LunarHubApp
         public string FileFilter { get; set; }
         public long MinFileSizeBytes { get; set; }
         public bool IsRecycleBin { get; set; }
+        public string RecycleDriveRoot { get; set; }
         public bool IsWindowsUpdateCache { get; set; }
         public bool DefaultChecked { get; set; }
         public bool Selected { get; set; }
@@ -64,6 +65,7 @@ namespace LunarHubApp
 
     public class FullStorageAnalysisReport
     {
+        public string SelectedDriveRoot { get; set; }
         public List<DriveSpaceSummary> Drives { get; set; }
         public List<StorageCleanCategory> Categories { get; set; }
         public List<InstalledProgramItem> Programs { get; set; }
@@ -72,6 +74,7 @@ namespace LunarHubApp
 
         public FullStorageAnalysisReport()
         {
+            SelectedDriveRoot = "";
             Drives = new List<DriveSpaceSummary>();
             Categories = new List<StorageCleanCategory>();
             Programs = new List<InstalledProgramItem>();
@@ -277,13 +280,28 @@ namespace LunarHubApp
             return list;
         }
 
-        private async Task<FullStorageAnalysisReport> RunFullStorageAnalysisAsync()
+        private static string NormalizeDriveRoot(string drive)
+        {
+            if (string.IsNullOrWhiteSpace(drive)) return "";
+            string d = drive.Trim().TrimEnd('\\', '/');
+            if (d.Length == 1) d += ":";
+            return d.ToUpperInvariant() + "\\";
+        }
+
+        private static bool PathMatchesDrive(string path, string driveRoot)
+        {
+            if (string.IsNullOrEmpty(driveRoot)) return true;
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            return path.Trim().StartsWith(driveRoot, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private async Task<FullStorageAnalysisReport> RunFullStorageAnalysisAsync(string selectedDrive)
         {
             return await Task.Run(() =>
             {
                 FullStorageAnalysisReport report = new FullStorageAnalysisReport();
 
-                // 1. Drives overview
+                // 1. Drives overview (all fixed partitions)
                 try
                 {
                     foreach (DriveInfo di in DriveInfo.GetDrives())
@@ -307,27 +325,42 @@ namespace LunarHubApp
                 }
                 catch (Exception ex) { Debug.WriteLine("StorageAnalysis.Drives: " + ex.Message); }
 
-                // 2. Safe clean categories scan
-                List<StorageCleanCategory> cats = BuildStorageCleanCatalog();
+                string targetRoot = NormalizeDriveRoot(selectedDrive);
+                if (string.IsNullOrEmpty(targetRoot) && report.Drives.Count > 0)
+                {
+                    targetRoot = NormalizeDriveRoot(report.Drives[0].Name);
+                }
+                report.SelectedDriveRoot = targetRoot;
+
+                // 2. Safe clean categories scan scoped ONLY to the selected partition
+                List<StorageCleanCategory> allCats = BuildStorageCleanCatalog();
+                List<StorageCleanCategory> filteredCats = new List<StorageCleanCategory>();
                 long totalSafe = 0;
-                foreach (StorageCleanCategory cat in cats)
+
+                foreach (StorageCleanCategory cat in allCats)
                 {
                     if (cat.IsRecycleBin)
                     {
+                        cat.RecycleDriveRoot = targetRoot;
                         try
                         {
                             SHQUERYRBINFO rb = new SHQUERYRBINFO();
                             rb.cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO));
-                            if (SHQueryRecycleBin(null, ref rb) == 0)
+                            if (SHQueryRecycleBin(targetRoot, ref rb) == 0)
                             {
                                 cat.SizeBytes = Math.Max(0, rb.i64Size);
                                 cat.FileCount = (int)Math.Min(int.MaxValue, Math.Max(0, rb.i64NumItems));
                             }
                         }
                         catch (Exception ex) { Debug.WriteLine("SHQueryRecycleBin: " + ex.Message); }
+                        filteredCats.Add(cat);
                     }
                     else
                     {
+                        List<string> matchingPaths = cat.TargetPaths.Where(p => PathMatchesDrive(p, targetRoot)).ToList();
+                        if (matchingPaths.Count == 0) continue;
+
+                        cat.TargetPaths = matchingPaths;
                         long bytes = 0;
                         int files = 0;
                         foreach (string dir in cat.TargetPaths)
@@ -336,18 +369,48 @@ namespace LunarHubApp
                         }
                         cat.SizeBytes = bytes;
                         cat.FileCount = files;
+                        filteredCats.Add(cat);
                     }
 
                     if (cat.SafetyTag == "SEGURO") totalSafe += cat.SizeBytes;
                 }
-                report.Categories = cats.OrderByDescending(c => c.SizeBytes).ToList();
+
+                // Also check X:\Temp on non-system partitions if it exists
+                string sysRoot = NormalizeDriveRoot(System.IO.Path.GetPathRoot(Environment.SystemDirectory));
+                if (!string.IsNullOrEmpty(targetRoot) && !string.Equals(targetRoot, sysRoot, StringComparison.OrdinalIgnoreCase))
+                {
+                    string driveTemp = System.IO.Path.Combine(targetRoot, "Temp");
+                    if (Directory.Exists(driveTemp))
+                    {
+                        long tBytes = 0;
+                        int tFiles = 0;
+                        ScanFolderSafe(driveTemp, "*", 0, true, ref tBytes, ref tFiles);
+                        StorageCleanCategory extraTemp = new StorageCleanCategory
+                        {
+                            Id = "drive_temp",
+                            Title = "Pasta Temporária na Partição (" + driveTemp + ")",
+                            SafetyTag = "SEGURO",
+                            Description = "Arquivos temporários armazenados diretamente na raiz desta partição.",
+                            WhySafe = "Pasta temporária auxiliar fora do sistema operacional.",
+                            TargetPaths = new List<string> { driveTemp },
+                            DefaultChecked = true,
+                            Selected = true,
+                            SizeBytes = tBytes,
+                            FileCount = tFiles
+                        };
+                        filteredCats.Add(extraTemp);
+                        totalSafe += tBytes;
+                    }
+                }
+
+                report.Categories = filteredCats.OrderByDescending(c => c.SizeBytes).ToList();
                 report.TotalSafeReclaimableBytes = totalSafe;
 
-                // 3. Largest safe-to-uninstall installed programs
-                report.Programs = ScanInstalledProgramsBySize();
+                // 3. Largest safe-to-uninstall installed programs on the selected partition
+                report.Programs = ScanInstalledProgramsBySize(targetRoot);
 
-                // 4. Largest files (>= 100 MB) in safe user directories
-                report.LargeFiles = ScanLargeUserFiles();
+                // 4. Largest files (>= 100 MB) on the selected partition
+                report.LargeFiles = ScanLargeUserFiles(targetRoot);
 
                 return report;
             });
@@ -419,7 +482,8 @@ namespace LunarHubApp
                             long before = cat.SizeBytes;
                             int itemsBefore = cat.FileCount;
                             // SHERB_NOCONFIRMATION (1) | SHERB_NOPROGRESSUI (2) | SHERB_NOSOUND (4) = 7
-                            uint hr = SHEmptyRecycleBin(IntPtr.Zero, null, 7u);
+                            string rbRoot = string.IsNullOrEmpty(cat.RecycleDriveRoot) ? null : cat.RecycleDriveRoot;
+                            uint hr = SHEmptyRecycleBin(IntPtr.Zero, rbRoot, 7u);
                             if (hr == 0)
                             {
                                 freedBytes += before;
@@ -506,8 +570,11 @@ namespace LunarHubApp
             catch (Exception ex) { Debug.WriteLine("DeleteFilesSafe: " + ex.Message); }
         }
 
-        private static List<InstalledProgramItem> ScanInstalledProgramsBySize()
+        private static List<InstalledProgramItem> ScanInstalledProgramsBySize(string driveRoot)
         {
+            string sysRoot = NormalizeDriveRoot(System.IO.Path.GetPathRoot(Environment.SystemDirectory));
+            bool isSystemDrive = string.IsNullOrEmpty(driveRoot) || string.Equals(driveRoot, sysRoot, StringComparison.OrdinalIgnoreCase);
+
             Dictionary<string, InstalledProgramItem> map = new Dictionary<string, InstalledProgramItem>(StringComparer.OrdinalIgnoreCase);
             string[] regPaths = new string[]
             {
@@ -564,6 +631,14 @@ namespace LunarHubApp
                                         string pub = (sk.GetValue("Publisher") ?? "Desenvolvedor").ToString().Trim();
                                         string loc = (sk.GetValue("InstallLocation") ?? "").ToString().Trim();
 
+                                        if (!string.IsNullOrEmpty(driveRoot))
+                                        {
+                                            bool locMatches = !string.IsNullOrEmpty(loc) && PathMatchesDrive(loc, driveRoot);
+                                            bool cmdMatches = string.IsNullOrEmpty(loc) && uninstall.IndexOf(driveRoot, StringComparison.OrdinalIgnoreCase) >= 0;
+                                            bool fallbackSys = string.IsNullOrEmpty(loc) && isSystemDrive;
+                                            if (!locMatches && !cmdMatches && !fallbackSys) continue;
+                                        }
+
                                         if (!map.ContainsKey(name) || map[name].SizeMB < sizeMb)
                                         {
                                             map[name] = new InstalledProgramItem
@@ -588,9 +663,10 @@ namespace LunarHubApp
             return map.Values.OrderByDescending(p => p.SizeMB).Take(25).ToList();
         }
 
-        private static List<LargeUserFileItem> ScanLargeUserFiles()
+        private static List<LargeUserFileItem> ScanLargeUserFiles(string driveRoot)
         {
             List<LargeUserFileItem> found = new List<LargeUserFileItem>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var dirs = new[]
             {
@@ -603,12 +679,62 @@ namespace LunarHubApp
             long thresholdBytes = 100L * 1024L * 1024L; // >= 100 MB
             foreach (var d in dirs)
             {
-                ScanLargeFilesRecursive(d.Path, d.Tag, thresholdBytes, 0, found);
+                if (PathMatchesDrive(d.Path, driveRoot))
+                {
+                    ScanLargeFilesRecursive(d.Path, d.Tag, thresholdBytes, 0, found, seen);
+                }
             }
-            return found.OrderByDescending(f => f.SizeMB).Take(20).ToList();
+
+            // On any non-system partition (e.g. D:\, E:\), scan top-level user directories (excluding OS/system folders)
+            string sysRoot = NormalizeDriveRoot(System.IO.Path.GetPathRoot(Environment.SystemDirectory));
+            if (!string.IsNullOrEmpty(driveRoot) && !string.Equals(driveRoot, sysRoot, StringComparison.OrdinalIgnoreCase) && Directory.Exists(driveRoot))
+            {
+                string[] skipFolders = new string[]
+                {
+                    "$RECYCLE.BIN", "SYSTEM VOLUME INFORMATION", "WINDOWS", "PROGRAM FILES",
+                    "PROGRAM FILES (X86)", "PROGRAMDATA", "RECOVERY", "PERFLOGS", "MSOCACHE", "WINDOWSAPPS"
+                };
+                try
+                {
+                    foreach (string f in Directory.GetFiles(driveRoot))
+                    {
+                        try
+                        {
+                            FileInfo fi = new FileInfo(f);
+                            if (fi.Length >= thresholdBytes && seen.Add(fi.FullName))
+                            {
+                                found.Add(new LargeUserFileItem
+                                {
+                                    FileName = fi.Name,
+                                    FullPath = fi.FullName,
+                                    SizeMB = Math.Round(fi.Length / 1048576.0, 1),
+                                    FolderTag = driveRoot.TrimEnd('\\')
+                                });
+                            }
+                        }
+                        catch (Exception ex) { Debug.WriteLine("ScanLargeRoot.FI: " + ex.Message); }
+                    }
+                    foreach (string sub in Directory.GetDirectories(driveRoot))
+                    {
+                        string folderName = System.IO.Path.GetFileName(sub) ?? "";
+                        bool skip = false;
+                        for (int k = 0; k < skipFolders.Length; k++)
+                        {
+                            if (folderName.Equals(skipFolders[k], StringComparison.OrdinalIgnoreCase)) { skip = true; break; }
+                        }
+                        if (!skip)
+                        {
+                            ScanLargeFilesRecursive(sub, folderName, thresholdBytes, 0, found, seen);
+                        }
+                    }
+                }
+                catch (Exception ex) { Debug.WriteLine("ScanLargeRoot: " + ex.Message); }
+            }
+
+            return found.OrderByDescending(f => f.SizeMB).Take(25).ToList();
         }
 
-        private static void ScanLargeFilesRecursive(string dir, string tag, long minBytes, int depth, List<LargeUserFileItem> results)
+        private static void ScanLargeFilesRecursive(string dir, string tag, long minBytes, int depth, List<LargeUserFileItem> results, HashSet<string> seen)
         {
             if (depth > 3 || string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
             try
@@ -618,7 +744,7 @@ namespace LunarHubApp
                     try
                     {
                         FileInfo fi = new FileInfo(f);
-                        if (fi.Length >= minBytes)
+                        if (fi.Length >= minBytes && seen.Add(fi.FullName))
                         {
                             results.Add(new LargeUserFileItem
                             {
@@ -633,7 +759,7 @@ namespace LunarHubApp
                 }
                 foreach (string sub in Directory.GetDirectories(dir))
                 {
-                    ScanLargeFilesRecursive(sub, tag, minBytes, depth + 1, results);
+                    ScanLargeFilesRecursive(sub, tag, minBytes, depth + 1, results, seen);
                 }
             }
             catch (Exception ex) { Debug.WriteLine("ScanLargeFilesRecursive: " + ex.Message); }

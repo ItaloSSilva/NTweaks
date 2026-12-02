@@ -17,11 +17,14 @@ namespace LunarHubApp
         private bool storageTabLoadedOnce = false;
         private bool isScanningStorage = false;
         private FullStorageAnalysisReport cachedStorageReport;
+        private string selectedStorageDrive = "";
 
         private TextBlock txtStorageTotalReclaimable;
         private TextBlock txtStorageSubtitle;
         private Button btnScanStorage;
         private Button btnCleanStorage;
+        private WrapPanel storagePartitionPillsPanel;
+        private TextBlock txtStorageSelectedDriveTitle;
         private UniformGrid storageDrivesGrid;
         private StackPanel storageCategoriesStack;
         private TextBlock txtStorageCatMeta;
@@ -40,7 +43,7 @@ namespace LunarHubApp
             DockPanel hDock = new DockPanel();
 
             StackPanel hBtns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            btnScanStorage = CreateSecondaryButton("Analisar Tudo");
+            btnScanStorage = CreateSecondaryButton("Analisar Partição");
             btnScanStorage.Height = 36;
             btnScanStorage.Margin = new Thickness(0, 0, 8, 0);
             btnScanStorage.Click += async (s, e) => await RefreshStorageAnalysisAsync(true);
@@ -57,13 +60,13 @@ namespace LunarHubApp
             hDock.Children.Add(hBtns);
 
             StackPanel hInfo = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };
-            hInfo.Children.Add(CreateLabel("ANALISADOR DE ARMAZENAMENTO & LIMPEZA SEGURA"));
-            txtStorageTotalReclaimable = CreateValueTitle("Analisando espaço recuperável...");
+            hInfo.Children.Add(CreateLabel("ANALISADOR DE ARMAZENAMENTO POR PARTIÇÃO"));
+            txtStorageTotalReclaimable = CreateValueTitle("Selecione uma partição abaixo para analisar...");
             txtStorageTotalReclaimable.FontSize = 18;
             hInfo.Children.Add(txtStorageTotalReclaimable);
             txtStorageSubtitle = new TextBlock
             {
-                Text = "Verifica todas as unidades, caches seguros, programas grandes e arquivos >= 100 MB sem tocar em seus arquivos pessoais.",
+                Text = "Escolha a partição (C:, D:, etc.) para verificar caches seguros, programas grandes e arquivos >= 100 MB separadamente.",
                 FontSize = 11.5,
                 Foreground = BrTextSecondary(),
                 TextWrapping = TextWrapping.Wrap,
@@ -73,6 +76,30 @@ namespace LunarHubApp
             hDock.Children.Add(hInfo);
             hero.Child = hDock;
             root.Children.Add(hero);
+
+            // 1B. Partition Selector Pills (Click to pick C:\, D:\, etc.)
+            Border selectorCard = CreateCard();
+            selectorCard.Margin = new Thickness(0, 0, 0, 8);
+            selectorCard.Padding = new Thickness(14, 12, 14, 6);
+            StackPanel selSp = new StackPanel();
+            DockPanel selHead = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            txtStorageSelectedDriveTitle = new TextBlock
+            {
+                Text = "Partição ativa: --",
+                FontSize = 11,
+                FontFamily = FontMono,
+                Foreground = BrAzure(),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(txtStorageSelectedDriveTitle, Dock.Right);
+            selHead.Children.Add(txtStorageSelectedDriveTitle);
+            selHead.Children.Add(CreateLabel("ESCOLHA A PARTIÇÃO PARA ANALISAR"));
+            selSp.Children.Add(selHead);
+
+            storagePartitionPillsPanel = new WrapPanel { Orientation = Orientation.Horizontal };
+            selSp.Children.Add(storagePartitionPillsPanel);
+            selectorCard.Child = selSp;
+            root.Children.Add(selectorCard);
 
             // 2. Drives Overview Grid
             storageDrivesGrid = new UniformGrid { Columns = 2, Margin = new Thickness(-6, 0, -6, 6) };
@@ -154,8 +181,9 @@ namespace LunarHubApp
 
             try
             {
-                FullStorageAnalysisReport rep = await RunFullStorageAnalysisAsync();
+                FullStorageAnalysisReport rep = await RunFullStorageAnalysisAsync(selectedStorageDrive);
                 cachedStorageReport = rep;
+                selectedStorageDrive = rep.SelectedDriveRoot;
                 storageTabLoadedOnce = true;
 
                 if (txtBadgeStorage != null)
@@ -164,6 +192,12 @@ namespace LunarHubApp
                     txtBadgeStorage.Text = gb >= 1.0 ? (gb.ToString("0.0") + "G") : ((rep.TotalSafeReclaimableBytes / 1048576.0).ToString("0") + "M");
                 }
 
+                if (txtStorageSelectedDriveTitle != null && !string.IsNullOrEmpty(selectedStorageDrive))
+                {
+                    txtStorageSelectedDriveTitle.Text = "Analisando: " + selectedStorageDrive.TrimEnd('\\');
+                }
+
+                RenderStoragePartitionPills(rep.Drives);
                 RenderStorageDrives(rep.Drives);
                 RenderStorageCategories(rep.Categories);
                 RenderStoragePrograms(rep.Programs);
@@ -172,7 +206,8 @@ namespace LunarHubApp
 
                 if (showToastNotice)
                 {
-                    ShowToast("Análise completa concluída: " + FormatBytesReadable(rep.TotalSafeReclaimableBytes) + " seguros para liberar!");
+                    ShowToast(string.Format("Partição {0} analisada: {1} seguros para liberar!",
+                        selectedStorageDrive.TrimEnd('\\'), FormatBytesReadable(rep.TotalSafeReclaimableBytes)));
                 }
             }
             catch (Exception ex)
@@ -182,7 +217,53 @@ namespace LunarHubApp
             finally
             {
                 isScanningStorage = false;
-                if (btnScanStorage != null) { btnScanStorage.IsEnabled = true; btnScanStorage.Content = "Analisar Tudo"; }
+                if (btnScanStorage != null) { btnScanStorage.IsEnabled = true; btnScanStorage.Content = "Analisar Partição"; }
+            }
+        }
+
+        private void RenderStoragePartitionPills(List<DriveSpaceSummary> drives)
+        {
+            if (storagePartitionPillsPanel == null) return;
+            storagePartitionPillsPanel.Children.Clear();
+
+            foreach (DriveSpaceSummary d in drives)
+            {
+                string driveRoot = NormalizeDriveRoot(d.Name);
+                bool isSel = string.Equals(driveRoot, selectedStorageDrive, StringComparison.OrdinalIgnoreCase);
+                SolidColorBrush statusCol = d.UsedPct >= 90 ? BrCritical() : (d.UsedPct >= 75 ? BrWarning() : BrOptimal());
+
+                Border pill = new Border
+                {
+                    CornerRadius = new CornerRadius(10),
+                    Background = isSel ? BrNavActiveBg() : BrSurfaceWell(),
+                    BorderBrush = isSel ? BrAzure() : BorderLineBrush(),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(12, 7, 12, 7),
+                    Margin = new Thickness(0, 0, 8, 8),
+                    Cursor = Cursors.Hand
+                };
+
+                pill.MouseLeftButtonUp += async (s, e) =>
+                {
+                    if (isScanningStorage) return;
+                    selectedStorageDrive = driveRoot;
+                    await RefreshStorageAnalysisAsync(false);
+                };
+                pill.MouseEnter += (s, e) => { if (!isSel) pill.BorderBrush = BrAzureBorder(); };
+                pill.MouseLeave += (s, e) => { if (!isSel) pill.BorderBrush = BorderLineBrush(); };
+
+                StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                row.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = statusCol, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+                row.Children.Add(new TextBlock
+                {
+                    Text = string.Format("{0} ({1}) · {2:0.0} GB livres ({3}% usado)", d.Name, d.Label, d.FreeGB, d.UsedPct),
+                    FontSize = 11.5,
+                    FontFamily = FontMono,
+                    FontWeight = isSel ? FontWeights.Bold : FontWeights.Normal,
+                    Foreground = isSel ? BrAzure() : BrTextPrimary()
+                });
+                pill.Child = row;
+                storagePartitionPillsPanel.Children.Add(pill);
             }
         }
 
@@ -191,9 +272,11 @@ namespace LunarHubApp
             if (cachedStorageReport == null) return;
             long selectedBytes = cachedStorageReport.Categories.Where(c => c.Selected).Sum(c => c.SizeBytes);
             int selectedCount = cachedStorageReport.Categories.Count(c => c.Selected && c.SizeBytes > 0);
-            txtStorageTotalReclaimable.Text = FormatBytesReadable(cachedStorageReport.TotalSafeReclaimableBytes) + " recuperáveis com segurança";
-            txtStorageSubtitle.Text = string.Format("Selecionado para limpeza agora: {0} em {1} categoria(s). Nenhum arquivo pessoal ou driver será removido.",
-                FormatBytesReadable(selectedBytes), selectedCount);
+            string drvLabel = string.IsNullOrEmpty(selectedStorageDrive) ? "Partição" : selectedStorageDrive.TrimEnd('\\');
+            txtStorageTotalReclaimable.Text = string.Format("Partição {0} · {1} recuperáveis com segurança",
+                drvLabel, FormatBytesReadable(cachedStorageReport.TotalSafeReclaimableBytes));
+            txtStorageSubtitle.Text = string.Format("Selecionado na partição {0}: {1} em {2} categoria(s). Nenhum arquivo pessoal ou driver será removido.",
+                drvLabel, FormatBytesReadable(selectedBytes), selectedCount);
             btnCleanStorage.IsEnabled = (selectedBytes > 0);
             btnCleanStorage.Content = selectedBytes > 0 ? ("Limpar " + FormatBytesReadable(selectedBytes)) : "Nada selecionado";
         }
@@ -204,14 +287,30 @@ namespace LunarHubApp
             storageDrivesGrid.Columns = Math.Max(1, Math.Min(3, drives.Count));
             foreach (DriveSpaceSummary d in drives)
             {
+                string driveRoot = NormalizeDriveRoot(d.Name);
+                bool isSel = string.Equals(driveRoot, selectedStorageDrive, StringComparison.OrdinalIgnoreCase);
                 SolidColorBrush col = d.UsedPct >= 90 ? BrCritical() : (d.UsedPct >= 75 ? BrWarning() : BrOptimal());
                 Border c = CreateCard();
+                if (isSel) c.BorderBrush = BrAzure();
+                c.Cursor = Cursors.Hand;
+                c.MouseLeftButtonUp += async (s, e) =>
+                {
+                    if (isScanningStorage || isSel) return;
+                    selectedStorageDrive = driveRoot;
+                    await RefreshStorageAnalysisAsync(false);
+                };
                 StackPanel sp = new StackPanel();
                 DockPanel head = new DockPanel();
                 TextBlock pct = new TextBlock { Text = d.UsedPct + "%", FontSize = 14, FontFamily = FontMono, FontWeight = FontWeights.Bold, Foreground = col };
                 DockPanel.SetDock(pct, Dock.Right);
                 head.Children.Add(pct);
-                head.Children.Add(new TextBlock { Text = d.Name + "  " + d.Label + " (" + d.FileSystem + ")", FontSize = 12.5, FontWeight = FontWeights.Bold, Foreground = BrTextPrimary() });
+                head.Children.Add(new TextBlock
+                {
+                    Text = d.Name + "  " + d.Label + " (" + d.FileSystem + ")" + (isSel ? "  [ATIVA]" : ""),
+                    FontSize = 12.5,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = isSel ? BrAzure() : BrTextPrimary()
+                });
                 sp.Children.Add(head);
 
                 sp.Children.Add(new TextBlock
